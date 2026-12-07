@@ -35,6 +35,7 @@ Güneş komutu, seçilen yerin resmî doğuş saatini kullanır. Namaz vakitleri
 ## Uygulamadan
 
 <p>
+  <img src="docs/simplified-v091.png" width="270" alt="sade ana ekranı ve takvim görünümü">
   <img src="docs/prayer-release-v092.png" width="270" alt="İlçe seçimi, güneş doğuşu ve kilit ekranı vakit ayarı">
   <img src="docs/reminder-profiles-v090.png" width="270" alt="Önceliğe göre bildirim ve alarm ayarları">
 </p>
