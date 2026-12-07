@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/calendar_focus_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:gravity="top|center_horizontal" android:paddingStart="3dp" android:paddingEnd="3dp"
+    android:baselineAligned="false">
+    <TextView android:id="@+id/calendar_focus_heading" android:layout_width="match_parent" android:layout_height="17dp"
+        android:fontFamily="@font/hanken" android:textSize="13sp" android:textStyle="bold" android:textColor="#657350"
+        android:gravity="center" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" />
+    <TextView android:id="@+id/calendar_focus_event_1" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="1dp" android:paddingStart="4dp" android:paddingEnd="4dp" android:gravity="center_vertical"
+        android:fontFamily="@font/hanken" android:textSize="13sp" android:textColor="#292D27" android:maxLines="1"
+        android:ellipsize="end" android:includeFontPadding="false" android:visibility="gone" />
+    <TextView android:id="@+id/calendar_focus_event_2" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="1dp" android:paddingStart="4dp" android:paddingEnd="4dp" android:gravity="center_vertical"
+        android:fontFamily="@font/hanken" android:textSize="13sp" android:textColor="#292D27" android:maxLines="1"
+        android:ellipsize="end" android:includeFontPadding="false" android:visibility="gone" />
+    <TextView android:id="@+id/calendar_focus_event_3" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="1dp" android:paddingStart="4dp" android:paddingEnd="4dp" android:gravity="center_vertical"
+        android:fontFamily="@font/hanken" android:textSize="13sp" android:textColor="#292D27" android:maxLines="1"
+        android:ellipsize="end" android:includeFontPadding="false" android:visibility="gone" />
+    <TextView android:id="@+id/calendar_focus_more" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:fontFamily="@font/hanken" android:textSize="10sp" android:textColor="#7F8379"
+        android:gravity="center" android:maxLines="1" android:includeFontPadding="false" android:visibility="gone" />
+</LinearLayout>

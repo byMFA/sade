@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Same host size as the normal widget: only the urgent plan, exactly centered. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:paddingStart="10dp" android:paddingEnd="10dp"
+    android:paddingTop="4dp" android:paddingBottom="4dp"
+    android:background="@drawable/widget_urgent_background">
+    <TextView android:id="@+id/widget_urgent_title"
+        android:layout_width="match_parent" android:layout_height="match_parent"
+        android:gravity="center" android:fontFamily="@font/hanken"
+        android:textColor="#FFFFFF" android:textSize="20sp" android:textStyle="bold"
+        android:maxLines="3" android:ellipsize="end" android:includeFontPadding="false"
+        android:autoSizeTextType="uniform" android:autoSizeMinTextSize="12sp"
+        android:autoSizeMaxTextSize="20sp" android:autoSizeStepGranularity="1sp" />
+</FrameLayout>

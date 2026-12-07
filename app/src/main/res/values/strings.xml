@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">sade</string>
+    <string name="widget_brand">sade.</string>
+    <string name="widget_date_preview">kişisel takvimin</string>
+    <string name="widget_voice">Sesle etkinlik ekle</string>
+    <string name="widget_upcoming">YAKINDA</string>
+    <string name="widget_empty_hint">Bir plan söyle, ekleyelim.</string>
+</resources>

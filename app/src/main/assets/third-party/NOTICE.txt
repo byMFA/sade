@@ -1,0 +1,23 @@
+Third-party components used by the optional Watch 6 wireless installer
+
+LibADB Android 3.1.1
+Source: https://github.com/MuntashirAkon/libadb-android/tree/3.1.1
+Tree revision: c849886ebc6d48e7b46d967e78a6bb65c90c3b74
+License selection: Apache License 2.0 under the upstream dual-license option.
+See libadb-android/COPYING and included Apache, BSD-3-Clause and MIT texts.
+
+Spake2 Java / spake2-android 2.2.1
+Source: https://github.com/MuntashirAkon/spake2-java/tree/2.2.1
+Tree revision: 7615ddd680b990e14513ebb66eac4cb0dbf82464
+Upstream license copied verbatim into spake2-java/LICENSE.
+
+Conscrypt Android 2.5.3
+Source: https://github.com/google/conscrypt/tree/2.5.3
+See conscrypt/LICENSE and conscrypt/NOTICE.
+
+Bouncy Castle bcpkix/bcprov/bcutil jdk15to18 1.81
+Source: https://github.com/bcgit/bc-java/tree/r1rv81
+See bouncycastle/LICENSE.html.
+
+These unmodified upstream license/notice texts are included with this APK.
+Source links identify the upstream versions used to build its installer dependencies.

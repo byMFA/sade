@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tile_label">sade · Günlük plan</string>
+    <string name="tile_description">Bugünün planları, sesle ekleme ve sesli okuma</string>
+</resources>

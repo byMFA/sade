@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/calendar_widget_root"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
+    android:background="@drawable/calendar_widget_background" android:paddingStart="6dp" android:paddingEnd="6dp"
+    android:paddingTop="3dp" android:paddingBottom="3dp" android:baselineAligned="false">
+    <LinearLayout android:id="@+id/calendar_header" android:layout_width="match_parent" android:layout_height="40dp"
+        android:orientation="horizontal" android:gravity="center_vertical" android:baselineAligned="false">
+        <TextView android:id="@+id/calendar_previous" android:layout_width="34dp" android:layout_height="match_parent"
+            android:gravity="center" android:text="‹" android:textSize="25sp" android:textColor="#292D27"
+            android:includeFontPadding="false" android:contentDescription="@string/calendar_widget_previous" />
+        <TextView android:id="@+id/calendar_period" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
+            android:gravity="center_vertical" android:fontFamily="@font/hanken" android:text="@string/calendar_widget_title"
+            android:textSize="16sp" android:textStyle="bold" android:textColor="#292D27" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" />
+        <TextView android:id="@+id/calendar_next" android:layout_width="34dp" android:layout_height="match_parent"
+            android:gravity="center" android:text="›" android:textSize="25sp" android:textColor="#292D27"
+            android:includeFontPadding="false" android:contentDescription="@string/calendar_widget_next" />
+        <TextView android:id="@+id/calendar_add" android:layout_width="34dp" android:layout_height="match_parent"
+            android:gravity="center" android:text="+" android:textSize="25sp" android:textColor="#292D27"
+            android:includeFontPadding="false" android:contentDescription="@string/calendar_widget_add" />
+        <TextView android:id="@+id/calendar_today" android:layout_width="34dp" android:layout_height="match_parent"
+            android:gravity="center" android:fontFamily="@font/hanken" android:textSize="13sp" android:textColor="#657350"
+            android:includeFontPadding="false" android:contentDescription="@string/calendar_widget_today" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="22dp" android:orientation="horizontal" android:baselineAligned="false">
+        <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:text="PZT"
+            android:gravity="center" android:fontFamily="@font/hanken" android:textColor="#575B53" android:textSize="11sp" android:textStyle="bold" android:includeFontPadding="false" />
+        <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:text="SAL"
+            android:gravity="center" android:fontFamily="@font/hanken" android:textColor="#575B53" android:textSize="11sp" android:textStyle="bold" android:includeFontPadding="false" />
+        <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:text="ÇAR"
+            android:gravity="center" android:fontFamily="@font/hanken" android:textColor="#575B53" android:textSize="11sp" android:textStyle="bold" android:includeFontPadding="false" />
+        <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:text="PER"
+            android:gravity="center" android:fontFamily="@font/hanken" android:textColor="#575B53" android:textSize="11sp" android:textStyle="bold" android:includeFontPadding="false" />
+        <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:text="CUM"
+            android:gravity="center" android:fontFamily="@font/hanken" android:textColor="#575B53" android:textSize="11sp" android:textStyle="bold" android:includeFontPadding="false" />
+        <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:text="CMT"
+            android:gravity="center" android:fontFamily="@font/hanken" android:textColor="#C05053" android:textSize="11sp" android:textStyle="bold" android:includeFontPadding="false" />
+        <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:text="PAZ"
+            android:gravity="center" android:fontFamily="@font/hanken" android:textColor="#C05053" android:textSize="11sp" android:textStyle="bold" android:includeFontPadding="false" />
+    </LinearLayout>
+    <TextView android:id="@+id/calendar_error" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="@string/calendar_widget_read_error" android:textColor="#AC4939" android:textSize="10sp" android:visibility="gone"
+        android:maxLines="1" android:fontFamily="@font/hanken" android:includeFontPadding="false" />
+    <LinearLayout android:id="@+id/calendar_rows" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:orientation="vertical" android:baselineAligned="false" />
+</LinearLayout>

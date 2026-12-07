@@ -1,0 +1,25 @@
+<resources>
+    <style name="SadeWatchTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowBackground">#191D18</item>
+        <item name="android:colorAccent">#C7D2A8</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+    <style name="SadeReadoutTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+    <style name="SadeAlarmTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#A82A30</item>
+        <item name="android:colorAccent">#FFF0E9</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+</resources>

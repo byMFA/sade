@@ -1,0 +1,28 @@
+.gradle/
+**/build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+.tools/
+*.keystore
+*.jks
+.signing/
+
+# Local caches, generated packages and archived prototypes
+.kotlin/
+/dist/
+/.voice-model-archive/
+/ios/
+
+# Local credentials and private keys
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.key
+*.mobileprovision
+*.xcuserstate
+__pycache__/
+*.pyc

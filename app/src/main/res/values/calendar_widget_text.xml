@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_widget_title">Takvim</string>
+    <string name="calendar_widget_previous">Önceki dönem</string>
+    <string name="calendar_widget_next">Sonraki dönem</string>
+    <string name="calendar_widget_today">Bugüne dön</string>
+    <string name="calendar_widget_add">Seçili güne etkinlik ekle</string>
+    <string name="calendar_widget_read_error">Takvim için uygulamayı aç.</string>
+</resources>
