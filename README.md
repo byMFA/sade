@@ -4,9 +4,9 @@ Türkçe konuşarak plan ekleyebildiğim, telefonumdan ve saatimden takip edebil
 
 sade.’yi kendi günlük ihtiyacım için geliştirdim. Aklıma bir plan geldiğinde söyleyip takvime eklemek, yaklaşan işleri ana ekranda görmek ve vakti geldiğinde hatırlatılmak istiyordum. Uygulama da kullandıkça bu ihtiyaçların etrafında şekillendi.
 
-**Kâr amacı gütmeyen, kişisel bir proje.** Burada kaynak kodunu, kurulum dosyalarını ve geliştirme sürecini paylaşıyorum. Hedef cihazlarım Samsung Galaxy S23 ve Galaxy Watch 6.
+**Kâr amacı gütmeyen, kişisel bir proje.** Burada kaynak kodunu, kurulum dosyalarını ve geliştirme sürecini paylaşıyorum. Öncelikli cihazlarım Samsung Galaxy S23 ve Galaxy Watch 6; telefon uygulaması diğer uyumlu Android cihazlarda da kullanılabilir. Kilit ekranı ve izinlerin davranışı markaya ve sistem sürümüne göre değişebilir.
 
-[**APK’yı indir**](https://github.com/byMFA/sade/releases/latest) · [Kullanım ve kurulum](docs/KULLANIM.md) · [Son değişiklikler](docs/V092.md)
+[**APK’yı indir**](https://github.com/byMFA/sade/releases/latest) · [Kullanım ve kurulum](docs/KULLANIM.md) · [Son değişiklikler](docs/V093.md)
 
 ## Günlük kullanımda
 
@@ -15,7 +15,7 @@ sade.’yi kendi günlük ihtiyacım için geliştirdim. Aklıma bir plan geldi�
 - **Planların ana ekranda olsun.** Kompakt yaklaşanlar, haftalık ve aylık takvim widget’larını kullan. Mikrofondan plan ekle; hoparlörden günün planlarını dinle.
 - **Önemine göre hatırlatsın.** Varsayılan, kırmızı, turuncu ve sarı öncelikler için bildirim ve alarm düzenini ayrı ayrı belirle. En yakın planı “Farkındayım” düğmesiyle onayla.
 - **Saatinden de takip et.** Wear OS kartında günün planlarını gör, sesli komut gönder ve telefonla eşitlenen hatırlatmaları al.
-- **Vakitlere göre plan yap.** İlini ve ilçeni seç; günlük namaz vakitlerini ve güneş doğuşunu gör. İstersen kilit ekranındaki sessiz vakit bildirimini aç.
+- **Sıradaki namaza ne kadar kaldığını gör.** Kompakt **sade · Vakit** widget’ı beş namaz vaktinden sıradakine canlı geri sayar. İlini ve ilçeni seç; güneş doğuşu dahil günlük vakitlere göre plan ekle.
 - **Google Takvim’i isteğe bağlı bağla.** Telefonuna eşitlenmiş takvim kayıtlarını kendi planlarının yanında görüntüle.
 
 Sıcak kâğıt tonları, koyu gece teması, Cormorant Garamond başlıklar ve Hanken Grotesk metinler sade.’nin görünümünü oluşturuyor.
@@ -36,15 +36,24 @@ Güneş komutu, seçilen yerin resmî doğuş saatini kullanır. Namaz vakitleri
 
 <p>
   <img src="docs/simplified-v091.png" width="270" alt="sade ana ekranı ve takvim görünümü">
-  <img src="docs/prayer-release-v092.png" width="270" alt="İlçe seçimi, güneş doğuşu ve kilit ekranı vakit ayarı">
+  <img src="docs/prayer-release-v093.png" width="270" alt="İlçe seçimi ve kilit ekranı widget kurulum yardımı">
   <img src="docs/reminder-profiles-v090.png" width="270" alt="Önceliğe göre bildirim ve alarm ayarları">
+  <img src="docs/prayer-widget-v093.png" width="270" alt="Ana ekranda namaza canlı geri sayan küçük Vakit widget’ı">
 </p>
 
 ## Kurulum
 
-[Sürümler sayfasından](https://github.com/byMFA/sade/releases/latest) telefon ve saat APK’larını indirebilirsin. Telefon sürümü ARM64 / Android 8 ve üzeri, saat sürümü Wear OS 3 ve üzeri içindir. Güncel telefon paketi yaklaşık **22 MB**.
+[Sürümler sayfasından](https://github.com/byMFA/sade/releases/latest) telefon ve saat APK’larını indirebilirsin. Telefon sürümü **Android 8 ve üzeri**, saat sürümü **Wear OS 3 ve üzeri** içindir. **sade-telefon** küçük ARM64 paketidir; S23 ve güncel telefonlar için önerilir. **sade-telefon-genel**, eski ve farklı işlemcili telefonlar için ARM64, ARMv7, x86 ve x86_64 desteğini birlikte içerir.
 
 Telefon APK’sını açıp yüklemen yeterli. Galaxy Watch için ana ekrandaki **Saate de kur** seçeneği bulunur; ilk kurulumda kablosuz hata ayıklama üzerinden eşleştirme gerekir. Bluetooth bağlantısı tek başına APK yükleme yetkisi vermez. Adımlar [kullanım rehberinde](docs/KULLANIM.md) ve [saat kurulum notlarında](docs/WATCH-INSTALL.md).
+
+## Vakit widget’ını kilit ekranına ekleme
+
+Önce uygulamada ilini ve ilçeni seç. Destekleyen Samsung sürümlerinde **Good Lock → LockStar → Uygulama widget’ları (App Widgets) → sade · Vakit** yoluyla geri sayımı kilit ekranına yerleştirebilirsin. Bu yol [Samsung’un widget rehberinde](https://www.samsung.com/uk/mobile-phone-buying-guide/what-are-widgets/) açıklanan üçüncü taraf widget desteğini kullanır; One UI ve LockStar sürümüne bağlıdır. Hava durumu yanındaki standart küçük widget listesinde görünmeyebilir.
+
+Diğer markalarda kilit ekranına ekleme, telefonun Android widget’larını orada desteklemesine bağlıdır. Uygulamadaki yardım, Samsung’a özel adımları yalnız Samsung telefonlarda gösterir.
+
+Ana ekranda eklemek için boş bir alana basılı tut → **Widget’lar → sade → sade · Vakit**. Destekleyen ana ekranlarda uygulamadaki **Ana ekrana widget ekle** düğmesi de ekleme onayını açar. Geri sayım, sıradaki namazın başlamasına kalan süredir; güneş doğuşu bu sayacın hedefi değildir. İstersen **Namaz vakitleri → Kilit ekranı bildirimi** ile ayrı bir sessiz geri sayım bildirimi de açabilirsin. [Adım adım kurulum](docs/KULLANIM.md#namaz-geri-sayım-widgetı).
 
 ## Veriler ve bağlantılar
 

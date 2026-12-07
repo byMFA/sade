@@ -14,8 +14,6 @@ if [ ! -f .signing/sade-debug.keystore ]; then
 fi
 ./gradlew :core:test :app:testDebugUnitTest :app:assembleRelease :wear:assembleRelease :app:lintRelease :wear:lintRelease --console=plain
 mkdir -p dist
-cp app/build/outputs/apk/release/app-release.apk dist/sade-telefon.apk
-cp wear/build/outputs/apk/release/wear-release.apk dist/sade-watch6.apk
 python3 - <<'PY'
 import hashlib
 import json
@@ -23,8 +21,16 @@ from pathlib import Path
 import shutil
 metadata = json.loads(Path('app/build/outputs/apk/release/output-metadata.json').read_text())
 version = metadata['elements'][0]['versionName']
+outputs = metadata['elements']
+arm64 = next(item for item in outputs if any(f['filterType'] == 'ABI' and f['value'] == 'arm64-v8a' for f in item['filters']))
+universal = next(item for item in outputs if not item['filters'])
+release = Path('app/build/outputs/apk/release')
+shutil.copy2(release / arm64['outputFile'], 'dist/sade-telefon.apk')
+shutil.copy2(release / universal['outputFile'], 'dist/sade-telefon-genel.apk')
+shutil.copy2('wear/build/outputs/apk/release/wear-release.apk', 'dist/sade-watch6.apk')
 shutil.copy2('dist/sade-telefon.apk', f'dist/sade-telefon-v{version}.apk')
+shutil.copy2('dist/sade-telefon-genel.apk', f'dist/sade-telefon-genel-v{version}.apk')
 apks = sorted(Path('dist').glob('*.apk'))
 Path('dist/SHA256SUMS').write_text('\n'.join(hashlib.sha256(p.read_bytes()).hexdigest() + '  ' + p.name for p in apks) + '\n')
 PY
-printf '\nHazır: dist/sade-telefon.apk ve dist/sade-watch6.apk\n'
+printf '\nHazır: dist/sade-telefon.apk, dist/sade-telefon-genel.apk ve dist/sade-watch6.apk\n'

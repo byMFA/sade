@@ -4,7 +4,7 @@
 
 Bu rehberdeki dosya yolları ve komutlar proje kökünü esas alır.
 
-Samsung Galaxy S23 ve Galaxy Watch 6 için kişisel, minimalist takvim. Sıcak kâğıt ve koyu mürekkep teması; Cormorant Garamond başlıklar ve Hanken Grotesk metinler.
+Öncelikle Samsung Galaxy S23 ve Galaxy Watch 6 için geliştirdiğim kişisel, minimalist takvim. Telefon paketi Android 8 ve üzeri diğer uyumlu cihazlarda da kullanılabilir. Özellikle kilit ekranı widget’ları ve izin menüleri marka ve sistem sürümüne göre değişebilir. Sıcak kâğıt ve koyu mürekkep teması; Cormorant Garamond başlıklar ve Hanken Grotesk metinler.
 
 ## Kullanım
 
@@ -34,26 +34,56 @@ Samsung Galaxy S23 ve Galaxy Watch 6 için kişisel, minimalist takvim. Sıcak k
 - **Namaz vakitleri** sayfasında beş namaz vaktiyle birlikte **Güneş** saati ayrı satırda görünür; toplam altı saat gösterilir. Sabah satırı imsak girişidir. Günün tablosu arka planda otomatik yenilenir ve yeni günün saatleri kendiliğinden gösterilir. İnternet yoksa yalnız aynı ilçe ve tam tarih için doğrulanmış önbellek kullanılır; eski günün saati bugününmüş gibi gösterilmez ve yayımlanmamış vakit tahmin edilmez.
 - **“İkindi namazından sonra yürüyüş ekle”** seçilen günün ikindi vaktinden **15 dakika sonraya** bir plan kaydeder. Sabah, öğle, ikindi, akşam ve yatsı desteklenir; **“30 dakika sonra”** veya **“10 dakika önce”** de söyleyebilirsin. Gün söylemezsen henüz gelmemiş ilk uygun tarih seçilir. Plan bir kez gerçek saate çevrilir; haftalık tekrar daha sonra açılırsa aynı saatle tekrar eder.
 - **“Güneş vaktinde hatırlat”** seçilen ilçenin resmî güneş saatine plan ekler. Güneş vakti, namaz vakitlerinden ayrı bir zaman bilgisidir.
-- Namaz ekranındaki **Kilit ekranında göster** seçeneği, mevcut ve sıradaki vakti sessiz bir bildirimde şifre girmeden görmeni sağlar. Android bildirim ve kilit ekranı izinleri açık olmalıdır; telefonun içerik gizleme tercihi görünümü sınırlayabilir. Seçeneği aynı ekrandan kapatabilirsin.
+- **sade · Vakit** ayrı, kompakt bir widget’tır. Sabah, öğle, ikindi, akşam ve yatsı arasından sıradaki namazın başlamasına kalan süreyi gösterir. Güneş bu geri sayımın hedefi olmaz; vakit listesindeki Güneş satırı ve güneş saatine plan ekleme komutları kullanılmaya devam eder. [Ekleme adımları](#namaz-geri-sayım-widgetı) aşağıdadır.
+- Namaz ekranındaki isteğe bağlı **Kilit ekranı bildirimi** seçeneği, sıradaki namaza kalan süreyi sessiz bir bildirimde gösterir. Widget’tan ayrıdır; kapatılması widget’ı kaldırmaz. Bildirim için Android bildirim ve kilit ekranı izinleri açık olmalıdır; telefonun içerik gizleme tercihi görünümü sınırlayabilir. **Kilit ekranına nasıl eklenir?** yardımından bildirim ayarlarına ulaşabilirsin.
 - **Hatırlatma ayarları** ayrı sayfadır: **Varsayılan**, **Kırmızı (yüksek)**, **Turuncu (orta)**, **Sarı (düşük)**. Komutun sonuna **kırmızı / turuncu / sarı** ekle veya plan düzenlerken rengi seç. Renk belirtilmezse Varsayılan kullanılır. Takvim, aylık plan, widget ve saat planın rengini gösterir. Aynı başlangıç saati varsa yüksek öncelik önce gelir.
 - Her profilde istediğin bildirim/alarm kurallarını ekleyip düzenleyebilir veya silebilirsin (100 kurala kadar). Ne kadar önce başlayacağını, tekrar aralığını ve dikkat kartının ne zaman görüneceğini belirle. Tekrarsız alarm Farkındayım denene veya etkinlik bitene kadar çalar. Tekrarlı alarm **30 saniye çalar**, seçtiğin dakika aralığında başlangıca kadar yinelenir. Onay bu etkinliğin tüm tekrarlarını keser. Tek sesli alarm ve onay, önceki sürümdeki gibi en yakın etkinliğe aittir; onaylanınca sonraki etkinlik erkenden alarm durumuna geçmez.
 - **Farkındalık alarmları** anahtarı bütün bu bildirimleri, dikkat kartını ve sesli alarmları kapatıp açar. Saatte de değişiklik eşitleme ulaşınca uygulanır. Planlar korunur. Profil değişiklikleri mevcut planlara da uygulanır; verilmiş onaylar korunur.
 - **Yaklaşan** yalnız sık, saatli madde satırları gösterir. Haftalık tekrar ↻ simgesiyle açılıp kapanır. **Takvim** ve **Aylık plan** sekmeleri daha belirgindir.
 - Ayarlar: **Gece teması**, **Farkındalık alarmları**, **Ses değiştirme**, **Takvimi yedekle**, **Takvimden al**, ayrıca yeni **Hatırlatma ayarları**. Saate kurma ve Google bağlantısı ana ekranda kalır.
-- Güncellemenin ilk normal açılışında büyük başlıklı, dört sayfalı **Değişiklikler** rehberi görünür. Atla veya Başlayalım ile tamamlanınca bu sürümde yeniden açılmaz. Acil onay ekranının üstünü kapatmaz.
+- 0.9.3’ün ilk normal açılışında widget’ı ve kilit ekranına eklemeyi anlatan büyük başlıklı, iki sayfalı **Değişiklikler** rehberi görünür. Atla veya Başlayalım ile tamamlanınca bu sürümde yeniden açılmaz. Acil onay ekranının üstünü kapatmaz.
 - Ayarlar’dan JSON yedeği alabilir veya önceki yedeğini mevcut etkinliklerinle birleştirebilirsin; renk/öncelik yedekte korunur.
 
 Hesap, abonelik veya API anahtarı gerekmez. Etkinlikler uygulamanın kendi takviminde saklanır; Samsung / Google Takvim’e yazılmaz. İsteğe bağlı Google bağlantısı yalnız telefona eşitlenen takvimleri okur; uygulamada eklediğin yerel planları Google’a yüklemez. Konuşma, Android’in Türkçe ses tanıma hizmetiyle metne çevrilir; hizmete göre internet gerekebilir. Mikrofon yalnızca sen başlattığında açılır. Komut çözümlemesi cihazda çalışan belirli bir Türkçe dilbilgisidir; genel amaçlı bir yapay zekâ değildir. Haftalık tekrar, etkinlik eklendikten sonra düğmeyle veya elle ekleme ekranında açılır.
 
 Etkinlik ekleme ve düzenlemede süre alanı bulunmaz; Rutin maddeler bölümü kaldırılmıştır.
 
+## Namaz geri sayım widget’ı
+
+**sade · Vakit**, seçtiğin yerin resmî saatleriyle sıradaki namazın **başlamasına** kalan süreyi gösterir. Beş namaz vakti arasında ilerler; güneş doğuşunu sonraki namaz olarak seçmez. Güneş saati günlük tabloda görünür ve “Güneş vaktinde hatırlat” komutu yine kullanılabilir.
+
+### Samsung kilit ekranına ekleme
+
+1. Uygulamayı açıp **Ezan şehri** bölümünden ilini ve ilçeni seç.
+2. **Good Lock** uygulamasını ve içindeki **LockStar** modülünü aç.
+3. Telefonunun sürümü destekliyorsa LockStar düzenleyicisinde **Uygulama widget’ları (App Widgets) → sade · Vakit** seç.
+4. Widget’ı istediğin yere yerleştirip düzeni kaydet.
+
+Bu işlem [Samsung’un üçüncü taraf widget rehberinde](https://www.samsung.com/uk/mobile-phone-buying-guide/what-are-widgets/) anlatılan LockStar desteğini kullanır. One UI ve LockStar sürümünün özel widget eklemeyi desteklemesi gerekir. Hava durumu yanındaki standart küçük widget listesinde sade. görünmeyebilir. LockStar’da widget ekleme seçeneği bulunmuyorsa o sürümde bu yolla kilit ekranına yerleştiremezsin; ana ekran widget’ını veya aşağıdaki isteğe bağlı bildirimi kullanabilirsin.
+
+### Diğer Android telefonlarda kilit ekranı
+
+Telefonunun kilit ekranı düzenleyicisi Android widget’larını destekliyorsa **Widget ekle → sade · Vakit** seçeneğini kullan. Destek, telefonun markasına ve Android sürümüne bağlıdır. Kilit ekranında widget ekleme seçeneği yoksa ana ekran widget’ı veya isteğe bağlı bildirim kullanılabilir. Uygulamadaki yardım telefonun markasına göre Samsung adımlarını veya bu genel açıklamayı gösterir.
+
+### Ana ekrana ekleme
+
+Boş bir alana basılı tut → **Widget’lar → sade → sade · Vakit**. Boyutunu ana ekranın izin verdiği ölçüde ayarlayabilirsin. Ana ekran uygulaman destekliyorsa **Namaz vakitleri → Kilit ekranına nasıl eklenir? → Ana ekrana widget ekle** düğmesiyle ekleme onayını açabilirsin; bu düğme widget’ı ana ekrana ekler. Geri sayımı Android’in widget sayacı ilerletir; uygulamayı ön planda açık tutman gerekmez. Vakit değişimi ve yenilemeler işletim sisteminin zamanlama ve widget desteğiyle birlikte çalışır.
+
+### İsteğe bağlı kilit ekranı bildirimi
+
+Widget için bildirim anahtarını açman gerekmez. Ayrıca bir bildirim kartı istersen **Namaz vakitleri → Kilit ekranı bildirimi** seçeneğini açıp bildirim izni ver. Aynı sayfadaki **Kilit ekranına nasıl eklenir? → Bildirim ayarlarını aç** yoluyla sade. bildirimlerine ulaşabilirsin.
+
+Samsung’da **Ayarlar → Kilit ekranı ve AOD → Bildirim stili → Kartlar** seçeneğini kullanıp bildirim içeriğinin görünmesine izin ver. Bazı sürümlerde bu ayarlar **Bildirimler → Kilit ekranı bildirimleri** bölümündedir. Menü adları ve görünüm One UI sürümüne göre değişebilir.
+
+Diğer markalarda uygulamadaki **Bildirim ayarlarını aç** düğmesi üzerinden sade. için kilit ekranında göstermeyi ve bildirim içeriğini aç. Android sürümüne göre ek bildirim izni istenebilir.
+
 ## Telefona yükleme
 
-1. [Sürümler](https://github.com/byMFA/sade/releases/latest) sayfasından telefon APK’sını indir, S23’e aktar ve Dosyalarım’dan aç. Kendin derlediysen dosya `dist/sade-telefon.apk` konumundadır.
-2. Android isterse Dosyalarım için uygulama yükleme izni ver.
+1. [Sürümler](https://github.com/byMFA/sade/releases/latest) sayfasından telefon APK’sını indir, telefonuna aktar ve Dosyalar/Dosyalarım uygulamasından aç. Kendin derlediysen dosya `dist/sade-telefon.apk` konumundadır.
+2. Android isterse kullandığın dosya uygulaması için uygulama yükleme izni ver.
 3. sade’yi aç. İlk sesli girişte mikrofon izni ver.
 
-Uygulama zaten kuruluysa yeni APK’yı açıp **Güncelle** seçeneğini kullan; mevcut etkinlikler korunur. Güncel kurulum dosyası ayrıca `dist/sade-telefon-v0.9.2.apk` adıyla bulunur. Saat APK’sı telefon paketinin içinde de yer alır. Telefonu güncelledikten sonra **Saate de kur** ile saati de güncelle. 0.9.2 telefon APK’sı S23 için ARM64 olarak hazırlanır; büyük ses modeli ve onu çalıştıran kitaplıklar paketlenmez. v0.5.2'de gün büyütme animasyonu aynı görünümle daha az arayüz işi yapar; dağıtım APK'ları hata ayıklama kapalı normal kullanım sürümleridir.
+Uygulama zaten kuruluysa yeni APK’yı açıp **Güncelle** seçeneğini kullan; mevcut etkinlikler korunur. Güncel kurulum dosyası ayrıca `dist/sade-telefon-v0.9.3.apk` adıyla bulunur. Saat APK’sı telefon paketinin içinde de yer alır. Telefonu güncelledikten sonra **Saate de kur** ile saati de güncelle. 0.9.3 için iki telefon paketi vardır: `sade-telefon-v0.9.3.apk`, S23 ve güncel ARM64 telefonlar için küçük pakettir. `sade-telefon-genel-v0.9.3.apk`, eski veya farklı işlemcili telefonlar için ARM64, ARMv7, x86 ve x86_64 mimarilerini birlikte içerir. İkisi de Android 8 ve üzeri içindir; büyük ses modeli ve onu çalıştıran kitaplıklar paketlenmez. S23 öncelikli cihazdır; diğer telefonlarda sistem izinleri ve kilit ekranı desteği farklı olabilir. v0.5.2'de gün büyütme animasyonu aynı görünümle daha az arayüz işi yapar; dağıtım APK'ları hata ayıklama kapalı normal kullanım sürümleridir.
 
 Geliştirici seçenekleri / USB hata ayıklama açıksa bilgisayardan da yükleyebilirsin:
 
@@ -69,7 +99,7 @@ Telefondan kurmak için ana ekrandaki **Saate de kur** düğmesini kullan. İlk 
 
 Bilgisayardan kurulum seçeneği:
 
-1. Saatini Galaxy Wearable üzerinden S23 ile eşleştir.
+1. Saatini Galaxy Wearable üzerinden uyumlu telefonunla eşleştir.
 2. Saatte Ayarlar → Saat hakkında → Yazılım bilgileri → Yazılım sürümü alanına 5 kez dokunarak geliştirici seçeneklerini aç.
 3. Geliştirici seçenekleri → ADB hata ayıklama ve Kablosuz hata ayıklama seçeneklerini aç. Saat ve bilgisayar aynı Wi-Fi ağında olsun.
 4. Kablosuz hata ayıklamada **Yeni cihaz eşleştir** ekranındaki adres, eşleştirme portu ve kodu kullan:
@@ -89,7 +119,7 @@ Saat ve telefon APK’ları aynı paket adı ve imza ile derlenir. Sonraki günc
 
 ## Geliştirme
 
-Kotlin 2.1.20, Android Gradle Plugin 8.9.1, Java 17, Android SDK 35. Telefon: ARM64 / Android 8+; saat: Wear OS 3+ / Android 11+. Hedef donanım S23 ve Watch 6’dır.
+Kotlin 2.1.20, Android Gradle Plugin 8.9.1, Java 17, Android SDK 35. Telefon: ARM64, ARMv7, x86 ve x86_64 / Android 8+; saat: Wear OS 3+ / Android 11+. Öncelikli donanım S23 ve Watch 6’dır; başka cihazlarda sistem desteği ve izinler farklılık gösterebilir.
 
 Android Studio ile klasörü açıp SDK 35’i yükle ve Gradle JDK’sını Java 17 yap. `local.properties` içindeki `sdk.dir` kendi Android SDK konumun olmalı.
 

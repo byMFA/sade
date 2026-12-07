@@ -3,6 +3,8 @@
 package dev.sade.app.ui
 
 import android.Manifest
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -17,6 +19,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
@@ -43,6 +47,7 @@ import dev.sade.app.prayer.PrayerDay
 import dev.sade.app.prayer.PrayerRepository
 import dev.sade.app.prayer.PrayerZone
 import dev.sade.app.prayer.PrayerUpdates
+import dev.sade.app.widget.PrayerWidgetProvider
 import dev.sade.core.Prayer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
@@ -69,6 +74,9 @@ fun PrayerTimesScreen(
     cityPickerRequest: Int = 0,
 ) {
     val context = LocalContext.current
+    val isSamsung = remember { Build.MANUFACTURER.equals("samsung", ignoreCase = true) }
+    val widgetManager = remember { AppWidgetManager.getInstance(context) }
+    val canPinWidget = remember { runCatching { widgetManager.isRequestPinAppWidgetSupported }.getOrDefault(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
     val uriHandler = LocalUriHandler.current
     val repository = remember { PrayerRepository(context) }
@@ -84,6 +92,8 @@ fun PrayerTimesScreen(
     var notificationAllowed by remember { mutableStateOf(PrayerUpdates.notificationsAllowed(context)) }
     var notificationSaving by remember { mutableStateOf(false) }
     var notificationError by remember { mutableStateOf<String?>(null) }
+    var lockScreenHelp by rememberSaveable { mutableStateOf(false) }
+    var widgetMessage by remember { mutableStateOf<String?>(null) }
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         notificationAllowed = PrayerUpdates.notificationsAllowed(context)
         PrayerUpdates.ensureScheduled(context)
@@ -195,16 +205,54 @@ fun PrayerTimesScreen(
             if (city != null) {
                 Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f).padding(end = 10.dp)) {
-                        Text("Kilit ekranında göster", style = MaterialTheme.typography.titleSmall)
-                        Text(if (!lockScreenEnabled) "Kapalı" else if (notificationAllowed) "Mevcut ve sıradaki vakit" else "Bildirim izni gerekli",
+                        Text("Kilit ekranı bildirimi", style = MaterialTheme.typography.titleSmall)
+                        Text(if (!lockScreenEnabled) "Kapalı" else if (notificationAllowed) "Sıradaki namaza canlı geri sayım" else "Bildirim izni gerekli",
                             style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
                             modifier = Modifier.padding(top = 3.dp))
                     }
                     Switch(checked = lockScreenEnabled, onCheckedChange = ::setLockScreen, enabled = !notificationSaving)
                 }
-                if (lockScreenEnabled && !notificationAllowed) TextButton(onClick = {
+                TextButton(onClick = { lockScreenHelp = !lockScreenHelp }, contentPadding = PaddingValues(vertical = 4.dp)) {
+                    Text("Kilit ekranına nasıl eklenir?", modifier = Modifier.weight(1f), textAlign = TextAlign.Start)
+                    Icon(if (lockScreenHelp) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                        if (lockScreenHelp) "Kurulum yardımını kapat" else "Kurulum yardımını aç", Modifier.size(20.dp))
+                }
+                if (lockScreenHelp) {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(colors.surfaceContainer).padding(15.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Kilit ekranı widget’ı", style = MaterialTheme.typography.titleSmall)
+                        Text("sade · Vakit, sıradaki namazın başlamasına kalan süreyi gösterir.",
+                            style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                        Text(if (isSamsung) "1. İlini ve ilçeni seç.\n2. Good Lock içinden LockStar’ı aç.\n3. Telefonun destekliyorsa Uygulama widget’ları (App Widgets) → sade · Vakit’i seç ve kilit ekranında istediğin yere yerleştir."
+                            else "İlini ve ilçeni seç. Telefonunun kilit ekranı düzenleyicisi Android widget’larını destekliyorsa Widget ekle → sade · Vakit’i seç ve yerleştir.",
+                            style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                        Text(if (isSamsung) "Kilit ekranına özel widget eklemek One UI ve LockStar sürümünün desteğine bağlıdır. Hava durumu yanındaki küçük widget listesinde görünmeyebilir."
+                            else "Kilit ekranında widget desteği telefonunun markasına ve Android sürümüne bağlıdır. Bu seçenek yoksa widget’ı ana ekranda kullanabilirsin.",
+                            style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                        Text("Ana ekranda da kullanabilirsin: boş bir alana basılı tut → Widget’lar → sade → sade · Vakit.",
+                            style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                        if (canPinWidget) OutlinedButton(onClick = {
+                            widgetMessage = null
+                            runCatching {
+                                val requested = widgetManager.requestPinAppWidget(ComponentName(context, PrayerWidgetProvider::class.java), null, null)
+                                widgetMessage = if (requested) "Eklemeyi ana ekranının onay penceresinden tamamla."
+                                    else "Ana ekran ekleme isteğini açamadı. Boş bir alana basılı tutup Widget’lar bölümünden ekleyebilirsin."
+                            }.onFailure { widgetMessage = "Widget ekleme ekranı açılamadı. Ana ekranındaki Widget’lar bölümünden ekleyebilirsin." }
+                        }, shape = RoundedCornerShape(12.dp)) { Text("Ana ekrana widget ekle") }
+                        widgetMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant) }
+                        HorizontalDivider(color = colors.outlineVariant)
+                        Text("İsteğe bağlı: sessiz bildirim", style = MaterialTheme.typography.titleSmall)
+                        Text("Yukarıdaki anahtar yalnız kilit ekranı bildirimini açıp kapatır; widget ayrı kullanılır. Bildirimi istersen aç ve istenirse bildirim izni ver.",
+                            style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                        Text(if (isSamsung) "Samsung’da Ayarlar → Kilit ekranı ve AOD → Bildirim stili bölümünden Kartlar’ı seç; bildirim içeriğinin görünmesine izin ver. Bazı sürümlerde bu ayarlar Bildirimler → Kilit ekranı bildirimleri bölümündedir."
+                            else "Telefonunun bildirim ayarlarında sade. için kilit ekranında göstermeyi ve bildirim içeriğini aç. Menü adları Android sürümüne ve markaya göre değişebilir.",
+                            style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    }
+                }
+                if (lockScreenHelp || (lockScreenEnabled && !notificationAllowed)) TextButton(onClick = {
                     runCatching { context.startActivity(PrayerUpdates.notificationSettingsIntent(context)) }
-                }) { Text("Bildirimleri aç") }
+                        .onFailure { notificationError = "Bildirim ayarları açılamadı. Telefon ayarlarından sade. bildirimlerini açabilirsin." }
+                }, contentPadding = PaddingValues(vertical = 4.dp)) { Text("Bildirim ayarlarını aç") }
                 notificationError?.let { Text(it, color = colors.error, style = MaterialTheme.typography.bodySmall) }
                 Text("Her gün otomatik yenilenir.", style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant, modifier = Modifier.padding(top = 7.dp))

@@ -62,20 +62,14 @@ private data class UpdatePage(
 )
 
 private val updatePages = listOf(
-    UpdatePage("HER GÜN GÜNCEL", "Vaktin\nhazır.",
-        "Namaz vakitleri her gün kendiliğinden yenilenir. Uygulamayı açıp yenile düğmesine basmana gerek kalmaz.",
-        listOf("Gün değişince" to "Güneş doğuşu dahil günün vakitleri", "Gün boyunca" to "Mevcut ve sıradaki vakit"), updateLime,
-        "İnternet yoksa o yer ve tarih için önceden alınmış vakitler kullanılır."),
-    UpdatePage("İL & İLÇE", "Tam senin\nyerin.",
-        "Önce ilini, sonra ilçeni seç. Namaz vaktine göre eklediğin planlar da seçtiğin yere göre hazırlanır.",
-        listOf("Kastamonu" to "Taşköprü · Tosya · Araç", "Her ilde" to "Merkez ve ilçeler"), Color(0xFFC2AFE9)),
-    UpdatePage("KİLİT EKRANI", "Bir bakış\nyeter.",
-        "Mevcut ve sıradaki namaz vaktini telefonunun kilit ekranındaki sessiz bildirimden gör. Namaz vakitleri sayfasından açıp kapatabilirsin.",
-        listOf("Şifreyi açmadan" to "Mevcut vakit · Sonraki vakit", "Sessiz bildirim" to "Günün vakitleri yanında"), Color(0xFFF1BC87),
-        "Telefonunda sade için bildirimlere ve kilit ekranında gösterilmelerine izin verilmiş olmalı."),
-    UpdatePage("GÜNEŞ DOĞUŞU", "Güneşi\nkaçırma.",
-        "Güneş vaktinde hatırlat dediğinde, seçtiğin yerin güneş doğuşu saatiyle plan eklenir.",
-        listOf("Söyle" to "Güneş vaktinde hatırlat", "Tam vaktinde" to "Ek dakika olmadan"), Color(0xFFAED6D1))
+    UpdatePage("YENİ VAKİT WIDGET’I", "Vakit\nyanında.",
+        "Sıradaki namaza ne kadar kaldığını uygulamayı açmadan gör. Yeni sade · Vakit widget’ında sayaç kendiliğinden ilerler.",
+        listOf("Küçük bir alan" to "Namaz adı · Canlı geri sayım", "Her gün" to "Seçtiğin il ve ilçenin vakitleri"), updateLime,
+        "Güneş doğuşu ayrı bir vakittir; bu sayaç sıradaki beş namazdan birine hazırlanır."),
+    UpdatePage("KİLİT EKRANINA EKLE", "Yerini\nsen seç.",
+        "Namaz vakitleri sayfasındaki kurulum yardımını aç. Samsung’da Good Lock içinden LockStar’ı kullan; diğer telefonlarda kilit ekranının widget desteğini kontrol et. Ana ekranına da ekleyebilirsin.",
+        listOf("S23 için" to "Good Lock → LockStar → App Widgets", "Ana ekran" to "Boş alana basılı tut → Widget’lar"), Color(0xFFC2AFE9),
+        "Kilit ekranı widget desteği One UI ve LockStar sürümüne bağlıdır. Namaz vakitleri sayfasındaki kurulum yardımında ayrıntılar ve ayrı bildirim seçeneği bulunur.")
 )
 
 /** The caller decides when this release guide is shown and persists completion. */

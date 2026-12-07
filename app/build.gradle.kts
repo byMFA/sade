@@ -11,11 +11,20 @@ android {
         applicationId = "dev.sade.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 18
-        versionName = "0.9.2"
-        ndk { abiFilters += "arm64-v8a" }
+        versionCode = 19
+        versionName = "0.9.3"
+        // Small native TLS library for watch installation; include older Android phones too.
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
     buildFeatures { compose = true }
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+            isUniversalApk = true
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

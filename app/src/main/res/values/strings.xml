@@ -5,4 +5,8 @@
     <string name="widget_voice">Sesle etkinlik ekle</string>
     <string name="widget_upcoming">YAKINDA</string>
     <string name="widget_empty_hint">Bir plan söyle, ekleyelim.</string>
+    <string name="prayer_widget_name">sade · Vakit</string>
+    <string name="prayer_widget_description">Sıradaki namaza canlı geri sayım. Ana ekran ve desteklenen kilit ekranı widget alanları için.</string>
+    <string name="prayer_widget_preview_caption">İkindi vaktine</string>
+    <string name="prayer_widget_preview_place">Namaz vakitleri</string>
 </resources>

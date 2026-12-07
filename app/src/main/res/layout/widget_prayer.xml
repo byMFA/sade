@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/prayer_widget_root"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:gravity="center_vertical"
+    android:paddingHorizontal="10dp" android:paddingVertical="6dp"
+    android:background="@drawable/widget_background">
+    <TextView android:id="@+id/prayer_widget_caption"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="@string/prayer_widget_preview_caption"
+        android:textColor="#4D5E3E" android:textSize="12sp" android:fontFamily="@font/hanken"
+        android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" />
+    <Chronometer android:id="@+id/prayer_widget_counter"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="2dp" android:countDown="true"
+        android:textColor="#292D27" android:textSize="26sp" android:fontFamily="@font/hanken"
+        android:maxLines="1" android:includeFontPadding="false" />
+    <TextView android:id="@+id/prayer_widget_empty"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:visibility="gone" android:layout_marginTop="4dp"
+        android:textColor="#292D27" android:textSize="12sp" android:fontFamily="@font/hanken"
+        android:maxLines="2" android:includeFontPadding="false" />
+    <TextView android:id="@+id/prayer_widget_place"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="3dp" android:text="@string/prayer_widget_preview_place"
+        android:textColor="#777B70" android:textSize="9sp" android:fontFamily="@font/hanken"
+        android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" />
+</LinearLayout>

@@ -21,6 +21,17 @@ class CompanionProbeActivity : Activity() {
     private fun execute(op: String, raw: String): JSONObject {
         val data = if (raw.isBlank()) JSONObject() else JSONObject(raw)
         when (op) {
+            "prayer_pin" -> {
+                val manager = android.appwidget.AppWidgetManager.getInstance(this)
+                val component = android.content.ComponentName(this, dev.sade.app.widget.PrayerWidgetProvider::class.java)
+                return JSONObject().put("supported", manager.isRequestPinAppWidgetSupported)
+                    .put("requested", manager.requestPinAppWidget(component, null, null))
+            }
+            "prayer_widgets" -> {
+                val ids = android.appwidget.AppWidgetManager.getInstance(this).getAppWidgetIds(
+                    android.content.ComponentName(this, dev.sade.app.widget.PrayerWidgetProvider::class.java))
+                return JSONObject().put("ids", org.json.JSONArray(ids.toList()))
+            }
             "prayer_select" -> {
                 val city = dev.sade.app.prayer.PrayerCities.find(data.getInt("id")) ?: error("Unknown place")
                 dev.sade.app.prayer.PrayerRepository(this).selectCity(city)
@@ -52,6 +63,9 @@ class CompanionProbeActivity : Activity() {
                     .firstOrNull { it.id == dev.sade.app.prayer.PrayerUpdates.NOTIFICATION_ID }?.notification
                     ?: return JSONObject().put("shown", false)
                 return JSONObject().put("shown", true).put("visibility", notice.visibility).put("channel", notice.channelId)
+                    .put("target", notice.`when`)
+                    .put("chronometer", notice.extras.getBoolean(android.app.Notification.EXTRA_SHOW_CHRONOMETER))
+                    .put("countdown", notice.extras.getBoolean(android.app.Notification.EXTRA_CHRONOMETER_COUNT_DOWN))
                     .put("title", notice.extras.getCharSequence(android.app.Notification.EXTRA_TITLE)?.toString())
                     .put("text", notice.extras.getCharSequence(android.app.Notification.EXTRA_TEXT)?.toString())
                     .put("place", notice.extras.getCharSequence(android.app.Notification.EXTRA_SUB_TEXT)?.toString())

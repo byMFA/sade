@@ -117,7 +117,7 @@ fun SadeApp(voiceRequest: Int, eventRequest: String? = null, eventSequence: Int 
     var prayerTab by rememberSaveable { mutableStateOf(false) }
     var prayerPickerSequence by remember { mutableIntStateOf(0) }
     var prayerCity by remember { mutableStateOf(PrayerRepository(context).selectedCity()) }
-    var showChanges by remember { mutableStateOf(prefs.getString("whats_new_version", "") != "0.9.2") }
+    var showChanges by remember { mutableStateOf(prefs.getString("whats_new_version", "") != "0.9.3") }
     var awarenessEnabled by remember { mutableStateOf(ReminderScheduler.isEnabled(context)) }
     var awarenessSaving by remember { mutableStateOf(false) }
     var requestedBoardDay by remember { mutableStateOf<LocalDate?>(null) }
@@ -338,7 +338,7 @@ fun SadeApp(voiceRequest: Int, eventRequest: String? = null, eventSequence: Int 
     SadeTheme(dark) {
         if (showChanges && !voiceOpen && !editor && reminderStatus != null && reminderStatus?.urgent == null) {
             WhatsNewScreen(onDone = {
-                prefs.edit().putString("whats_new_version", "0.9.2").apply()
+                prefs.edit().putString("whats_new_version", "0.9.3").apply()
                 showChanges = false
             })
             return@SadeTheme

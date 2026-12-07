@@ -19,6 +19,7 @@ import android.provider.Settings
 import androidx.core.content.ContextCompat
 import dev.sade.app.MainActivity
 import dev.sade.app.R
+import dev.sade.app.widget.PrayerWidgetProvider
 import dev.sade.core.Prayer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -77,11 +78,14 @@ object PrayerUpdates {
     }
 
     /** Safe on the UI thread. Cached reading and all network work run on separate workers. */
-    fun ensureScheduled(context: Context) {
+    fun ensureScheduled(context: Context, onComplete: (() -> Unit)? = null) {
         val app = context.applicationContext
         createChannel(app)
         val token = synchronized(gate) { generation }
-        cacheWorker.execute { runCatching { updateFromCache(app, token, scheduleNetwork = true) } }
+        cacheWorker.execute {
+            try { runCatching { updateFromCache(app, token, scheduleNetwork = true) } }
+            finally { onComplete?.invoke() }
+        }
     }
 
     fun refreshAsync(context: Context, forceNetwork: Boolean = false) {
@@ -124,6 +128,7 @@ object PrayerUpdates {
                 context.getSystemService(AlarmManager::class.java).cancel(boundaryIntent(context))
                 context.getSystemService(JobScheduler::class.java).cancel(JOB_ID)
                 lastDataFingerprint = null; lastNotificationFingerprint = null
+                PrayerWidgetProvider.render(context, null, null, System.currentTimeMillis())
             }
             return
         }
@@ -140,14 +145,17 @@ object PrayerUpdates {
                 lastDataFingerprint = dataFingerprint
                 changes.value += 1
             }
+            PrayerWidgetProvider.render(context, city, timeline, now)
             if (isLockScreenEnabled(context)) {
                 post(context, city, day, timeline)
-                setBoundary(context, timeline.nextBoundaryEpochMillis)
             } else {
                 context.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
-                context.getSystemService(AlarmManager::class.java).cancel(boundaryIntent(context))
                 lastNotificationFingerprint = null
             }
+            // A standalone widget must keep advancing even when notifications are off.
+            if (isLockScreenEnabled(context) || PrayerWidgetProvider.hasWidgets(context))
+                setBoundary(context, timeline.nextBoundaryEpochMillis)
+            else context.getSystemService(AlarmManager::class.java).cancel(boundaryIntent(context))
             if (scheduleNetwork) scheduleNetworkJob(context, city.id,
                 if (fetchedToday(day, now)) PrayerNotificationTimeline.nextDailyRefresh(now) else now + 1_000L)
         }
@@ -212,7 +220,7 @@ object PrayerUpdates {
     private fun createChannel(context: Context) {
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(CHANNEL, "Kilit ekranı namaz vakitleri", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "Son ve sıradaki vakit ile günlük vakitler."
+                description = "Sıradaki namaza kalan süre ve günlük vakitler."
                 setSound(null, null); enableVibration(false); setShowBadge(false)
                 lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             })
@@ -220,11 +228,11 @@ object PrayerUpdates {
 
     private fun post(context: Context, city: PrayerCity, day: PrayerDay?, timeline: PrayerNoticeTimeline) {
         if (!notificationsAllowed(context)) return
-        val headline = timeline.current?.let { "Son vakit ${it.prayer.label} · ${it.time.format(clock)}" }
-            ?: timeline.next?.let { "Sıradaki ${it.prayer.label.lowercase(Locale.forLanguageTag("tr-TR"))} · ${it.time.format(clock)}" }
-            ?: "Vakitler güncelleniyor"
-        val next = timeline.next?.let {
-            "Sonraki ${it.prayer.label.lowercase(Locale.forLanguageTag("tr-TR"))} ${it.time.format(clock)}${if (it.date > timeline.date) " · yarın" else ""}"
+        val countdown = PrayerCountdown.from(timeline, System.currentTimeMillis())
+        val headline = countdown?.let { "${it.caption} kalan" } ?: "Vakitler güncelleniyor"
+        val next = countdown?.let {
+            val target = Instant.ofEpochMilli(it.targetEpochMillis).atZone(PrayerZone)
+            "${it.nextPrayer?.label.orEmpty()} · ${target.format(clock)}${if (target.toLocalDate() > timeline.date) " · yarın" else ""}"
         } ?: if (day == null) "İnternet geldiğinde otomatik yenilenir." else "Sonraki günün vakitleri güncelleniyor."
         val table = timeline.daily.joinToString("\n") {
             "${if (it.prayer == Prayer.SABAH) "Sabah (imsak)" else it.prayer.label}  ${it.time.format(clock)}"
@@ -235,7 +243,7 @@ object PrayerUpdates {
             append("\n\nDiyanet · ").append(timeline.date.format(dayFormat))
             if (city.usesProvinceTimes) append("\n").append(city.basisLabel)
         }
-        val fingerprint = "${city.id}:$headline:$text"
+        val fingerprint = "${city.id}:${countdown?.targetEpochMillis}:$headline:$text"
         val manager = context.getSystemService(NotificationManager::class.java)
         if (lastNotificationFingerprint == fingerprint && manager.activeNotifications.any { it.id == NOTIFICATION_ID }) return
         val open = PendingIntent.getActivity(context, 9384,
@@ -247,7 +255,9 @@ object PrayerUpdates {
             .setContentTitle(headline).setContentText(next).setSubText(city.displayName)
             .setStyle(Notification.BigTextStyle().bigText(text)).setContentIntent(open)
             .setVisibility(Notification.VISIBILITY_PUBLIC).setCategory(Notification.CATEGORY_STATUS)
-            .setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false).setLocalOnly(true).build()
+            .setWhen(countdown?.targetEpochMillis ?: System.currentTimeMillis())
+            .setUsesChronometer(countdown != null).setChronometerCountDown(countdown != null)
+            .setOngoing(true).setOnlyAlertOnce(true).setShowWhen(countdown != null).setLocalOnly(true).build()
         runCatching { manager.notify(NOTIFICATION_ID, notice) }.onSuccess { lastNotificationFingerprint = fingerprint }
     }
 }
