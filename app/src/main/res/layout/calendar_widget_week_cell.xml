@@ -7,18 +7,8 @@
         android:gravity="center" android:fontFamily="@font/hanken" android:textSize="9sp" android:textColor="#7F8379" android:includeFontPadding="false" />
     <TextView android:id="@+id/calendar_number" android:layout_width="22dp" android:layout_height="16dp"
         android:gravity="center" android:fontFamily="@font/hanken" android:textSize="11sp" android:textColor="#292D27" android:includeFontPadding="false" />
-    <TextView android:id="@+id/calendar_event_1" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="1dp" android:paddingStart="2dp" android:paddingEnd="2dp" android:fontFamily="@font/hanken"
-        android:textColor="#292D27" android:textSize="10sp" android:maxLines="2" android:ellipsize="end"
-        android:visibility="gone" android:includeFontPadding="false" />
-    <TextView android:id="@+id/calendar_event_2" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="1dp" android:paddingStart="2dp" android:paddingEnd="2dp" android:fontFamily="@font/hanken"
-        android:textColor="#292D27" android:textSize="10sp" android:maxLines="2" android:ellipsize="end"
-        android:visibility="gone" android:includeFontPadding="false" />
-    <TextView android:id="@+id/calendar_event_3" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="1dp" android:paddingStart="2dp" android:paddingEnd="2dp" android:fontFamily="@font/hanken"
-        android:textColor="#292D27" android:textSize="10sp" android:maxLines="2" android:ellipsize="end"
-        android:visibility="gone" android:includeFontPadding="false" />
+    <LinearLayout android:id="@+id/calendar_event_rows" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:orientation="vertical" />
     <TextView android:id="@+id/calendar_more" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:gravity="center" android:fontFamily="@font/hanken" android:textSize="8sp" android:textColor="#7F8379"
         android:maxLines="1" android:visibility="gone" android:includeFontPadding="false" />

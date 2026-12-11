@@ -26,4 +26,26 @@
         android:maxLines="1" android:fontFamily="@font/hanken" android:includeFontPadding="false" />
     <LinearLayout android:id="@+id/calendar_rows" android:layout_width="match_parent" android:layout_height="0dp"
         android:layout_weight="1" android:orientation="vertical" android:baselineAligned="false" />
+    <LinearLayout android:id="@+id/calendar_focus_panel" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:orientation="vertical" android:visibility="gone">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="24dp" android:orientation="horizontal"
+            android:gravity="center_vertical">
+            <TextView android:id="@+id/calendar_focus_heading" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="match_parent" android:gravity="center_vertical" android:fontFamily="@font/hanken"
+                android:textSize="12sp" android:textStyle="bold" android:textColor="#657350"
+                android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" />
+            <TextView android:id="@+id/calendar_focus_return" android:layout_width="wrap_content" android:layout_height="match_parent"
+                android:paddingStart="8dp" android:paddingEnd="4dp" android:gravity="center"
+                android:fontFamily="@font/hanken" android:text="@string/calendar_widget_back_to_week"
+                android:textSize="11sp" android:textColor="#657350" android:includeFontPadding="false" />
+        </LinearLayout>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+            <ListView android:id="@+id/calendar_focus_list" android:layout_width="match_parent" android:layout_height="match_parent"
+                android:divider="@android:color/transparent" android:dividerHeight="2dp"
+                android:scrollbars="vertical" android:choiceMode="none" android:overScrollMode="ifContentScrolls" />
+            <TextView android:id="@+id/calendar_focus_empty" android:layout_width="match_parent" android:layout_height="match_parent"
+                android:gravity="center" android:fontFamily="@font/hanken" android:text="@string/calendar_widget_empty_day"
+                android:textSize="12sp" android:textColor="#7F8379" android:visibility="gone" />
+        </FrameLayout>
+    </LinearLayout>
 </LinearLayout>

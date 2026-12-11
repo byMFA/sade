@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:minWidth="200dp" android:minHeight="96dp"
-    android:minResizeWidth="200dp" android:minResizeHeight="50dp" android:maxResizeHeight="200dp"
+    android:minResizeWidth="200dp" android:minResizeHeight="50dp"
     android:targetCellWidth="3" android:targetCellHeight="1"
     android:updatePeriodMillis="1800000" android:initialLayout="@layout/calendar_widget_week"
     android:previewLayout="@layout/calendar_widget_week" android:resizeMode="horizontal|vertical"

@@ -6,4 +6,6 @@
     <string name="calendar_widget_today">Bugüne dön</string>
     <string name="calendar_widget_add">Seçili güne etkinlik ekle</string>
     <string name="calendar_widget_read_error">Takvim için uygulamayı aç.</string>
+    <string name="calendar_widget_back_to_week">‹ Haftaya dön</string>
+    <string name="calendar_widget_empty_day">Bu gün için plan yok.</string>
 </resources>

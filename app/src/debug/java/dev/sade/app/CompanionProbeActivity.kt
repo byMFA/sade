@@ -21,6 +21,48 @@ class CompanionProbeActivity : Activity() {
     private fun execute(op: String, raw: String): JSONObject {
         val data = if (raw.isBlank()) JSONObject() else JSONObject(raw)
         when (op) {
+            "calendar_backup" -> return JSONObject().put("events", dev.sade.app.data.EventStore(this).exportJson())
+                .put("enabled", dev.sade.app.reminders.ReminderScheduler.isEnabled(this))
+            "calendar_fixture" -> {
+                val count = data.getInt("count").also { require(it in 0..500) }
+                dev.sade.app.reminders.ReminderScheduler.setEnabled(this, false)
+                val original = org.json.JSONArray(dev.sade.app.data.EventStore(this).exportJson())
+                val fixture = org.json.JSONArray()
+                for (i in 0 until original.length()) if (!original.getJSONObject(i).getString("id").startsWith("widget-v094-"))
+                    fixture.put(original.getJSONObject(i))
+                val date = java.time.LocalDate.now()
+                val zone = java.time.ZoneId.systemDefault()
+                repeat(count) { index ->
+                    val number = (index + 1).toString().padStart(3, '0')
+                    val title = if (index == count - 1 && count > 4) "Plan $number · Uzun etkinlik adının tamamı da görünmeli"
+                        else "Plan $number"
+                    fixture.put(dev.sade.app.data.EventStore.toJson(dev.sade.core.CalendarEvent(
+                        id = "widget-v094-$number", title = title,
+                        startEpochMillis = date.atTime(6, 0).plusMinutes(index.toLong()).atZone(zone).toInstant().toEpochMilli(),
+                        priority = if (index % 2 == 0) dev.sade.core.EventPriority.RED else dev.sade.core.EventPriority.DEFAULT,
+                        repeatWeekly = index % 2 == 1, repeatZoneId = zone.id)))
+                }
+                check(getSharedPreferences("sade_events", MODE_PRIVATE).edit().putString("events", fixture.toString()).commit())
+                dev.sade.app.data.EventStore.onExternalChanged(this)
+                return JSONObject().put("count", count).put("date", date.toString())
+            }
+            "calendar_restore" -> {
+                val events = org.json.JSONArray(data.getString("events")).toString()
+                check(getSharedPreferences("sade_events", MODE_PRIVATE).edit().putString("events", events).commit())
+                dev.sade.app.reminders.ReminderScheduler.setEnabled(this, data.getBoolean("enabled"))
+                dev.sade.app.data.EventStore.onExternalChanged(this)
+                return JSONObject().put("restored", true)
+            }
+            "calendar_edit" -> {
+                val store = dev.sade.app.data.EventStore(this)
+                val id = data.getString("id").also { require(it.startsWith("widget-v094-")) }
+                if (data.optBoolean("delete")) store.delete(id)
+                else store.find(id)?.let { store.upsert(it.copy(title = data.getString("title"))) }
+                return JSONObject().put("ok", true)
+            }
+            "calendar_widgets" -> return JSONObject().put("ids", org.json.JSONArray(
+                android.appwidget.AppWidgetManager.getInstance(this).getAppWidgetIds(
+                    android.content.ComponentName(this, dev.sade.app.widget.WeekCalendarWidgetProvider::class.java)).toList()))
             "prayer_pin" -> {
                 val manager = android.appwidget.AppWidgetManager.getInstance(this)
                 val component = android.content.ComponentName(this, dev.sade.app.widget.PrayerWidgetProvider::class.java)

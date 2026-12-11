@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/calendar_day_event_text" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:minHeight="21dp" android:paddingHorizontal="5dp" android:paddingVertical="3dp"
+    android:gravity="center_vertical" android:fontFamily="@font/hanken"
+    android:textSize="11sp" android:textColor="#292D27" android:includeFontPadding="false" />

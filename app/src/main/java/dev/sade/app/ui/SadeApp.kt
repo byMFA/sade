@@ -117,7 +117,16 @@ fun SadeApp(voiceRequest: Int, eventRequest: String? = null, eventSequence: Int 
     var prayerTab by rememberSaveable { mutableStateOf(false) }
     var prayerPickerSequence by remember { mutableIntStateOf(0) }
     var prayerCity by remember { mutableStateOf(PrayerRepository(context).selectedCity()) }
-    var showChanges by remember { mutableStateOf(prefs.getString("whats_new_version", "") != "0.9.3") }
+    var showChanges by remember { mutableStateOf(prefs.getString("whats_new_version", "") != "0.9.4") }
+    var showGift by remember {
+        mutableStateOf(!prefs.getBoolean("gift_v094_seen", false) && runCatching {
+            @Suppress("DEPRECATION")
+            val info = context.packageManager.getPackageInfo(context.packageName, 0)
+            @Suppress("DEPRECATION")
+            val version = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
+            version == 20L && info.lastUpdateTime > info.firstInstallTime
+        }.getOrDefault(false))
+    }
     var awarenessEnabled by remember { mutableStateOf(ReminderScheduler.isEnabled(context)) }
     var awarenessSaving by remember { mutableStateOf(false) }
     var requestedBoardDay by remember { mutableStateOf<LocalDate?>(null) }
@@ -291,8 +300,8 @@ fun SadeApp(voiceRequest: Int, eventRequest: String? = null, eventSequence: Int 
         reminderStatus = loaded?.first
         awarenessWindow = loaded?.second ?: ReminderPolicy.THREE_HOURS
     }
-    LaunchedEffect(showChanges) {
-        if (!showChanges && !prefs.getBoolean("escalation_notification_prompted", false)) {
+    LaunchedEffect(showChanges, showGift) {
+        if (!showChanges && !showGift && !prefs.getBoolean("escalation_notification_prompted", false)) {
             prefs.edit().putBoolean("escalation_notification_prompted", true).apply()
             if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                 notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -336,9 +345,18 @@ fun SadeApp(voiceRequest: Int, eventRequest: String? = null, eventSequence: Int 
         onDispose { lifecycle.removeObserver(observer); speech.cancel() }
     }
     SadeTheme(dark) {
+        if (showGift && !voiceOpen && !editor && reminderStatus != null && reminderStatus?.urgent == null) {
+            GiftWelcomeScreen(onOpened = {
+                prefs.edit().putBoolean("gift_v094_seen", true).commit()
+            }, onDone = {
+                prefs.edit().putBoolean("gift_v094_seen", true).commit()
+                showGift = false
+            })
+            return@SadeTheme
+        }
         if (showChanges && !voiceOpen && !editor && reminderStatus != null && reminderStatus?.urgent == null) {
             WhatsNewScreen(onDone = {
-                prefs.edit().putString("whats_new_version", "0.9.3").apply()
+                prefs.edit().putString("whats_new_version", "0.9.4").apply()
                 showChanges = false
             })
             return@SadeTheme

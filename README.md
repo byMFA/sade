@@ -6,13 +6,13 @@ sade.’yi kendi günlük ihtiyacım için geliştirdim. Aklıma bir plan geldi�
 
 **Kâr amacı gütmeyen, kişisel bir proje.** Burada kaynak kodunu, kurulum dosyalarını ve geliştirme sürecini paylaşıyorum. Öncelikli cihazlarım Samsung Galaxy S23 ve Galaxy Watch 6; telefon uygulaması diğer uyumlu Android cihazlarda da kullanılabilir. Kilit ekranı ve izinlerin davranışı markaya ve sistem sürümüne göre değişebilir.
 
-[**APK’yı indir**](https://github.com/byMFA/sade/releases/latest) · [Kullanım ve kurulum](docs/KULLANIM.md) · [Son değişiklikler](docs/V093.md)
+[**APK’yı indir**](https://github.com/byMFA/sade/releases/latest) · [Kullanım ve kurulum](docs/KULLANIM.md) · [Son değişiklikler](docs/V094.md)
 
 ## Günlük kullanımda
 
 - **Söyle, takvime eklensin.** Türkçe tarih ve saat ifadeleriyle plan oluştur; istersen klavyeden yaz veya elle ekle.
 - **Ayı gör, güne odaklan.** Aylık planda bir güne dokununca o gün büyür, maddeler saatleriyle görünür. Tekrar dokununca ay görünümüne dönersin.
-- **Planların ana ekranda olsun.** Kompakt yaklaşanlar, haftalık ve aylık takvim widget’larını kullan. Mikrofondan plan ekle; hoparlörden günün planlarını dinle.
+- **Planların ana ekranda olsun.** Kompakt yaklaşanlar, haftalık ve aylık takvim widget’larını kullan. Haftalık widget büyüdükçe günlerin içinde daha fazla madde görünür; bir güne dokununca o günün tüm planlarını widget içinde kaydırarak görebilirsin. Gün başlığına veya **‹ Haftaya dön** düğmesine dokunarak geri dön. Mikrofondan plan ekle; hoparlörden günün planlarını dinle.
 - **Önemine göre hatırlatsın.** Varsayılan, kırmızı, turuncu ve sarı öncelikler için bildirim ve alarm düzenini ayrı ayrı belirle. En yakın planı “Farkındayım” düğmesiyle onayla.
 - **Saatinden de takip et.** Wear OS kartında günün planlarını gör, sesli komut gönder ve telefonla eşitlenen hatırlatmaları al.
 - **Sıradaki namaza ne kadar kaldığını gör.** Kompakt **sade · Vakit** widget’ı beş namaz vaktinden sıradakine canlı geri sayar. İlini ve ilçeni seç; güneş doğuşu dahil günlük vakitlere göre plan ekle.

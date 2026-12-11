@@ -62,14 +62,12 @@ private data class UpdatePage(
 )
 
 private val updatePages = listOf(
-    UpdatePage("YENİ VAKİT WIDGET’I", "Vakit\nyanında.",
-        "Sıradaki namaza ne kadar kaldığını uygulamayı açmadan gör. Yeni sade · Vakit widget’ında sayaç kendiliğinden ilerler.",
-        listOf("Küçük bir alan" to "Namaz adı · Canlı geri sayım", "Her gün" to "Seçtiğin il ve ilçenin vakitleri"), updateLime,
-        "Güneş doğuşu ayrı bir vakittir; bu sayaç sıradaki beş namazdan birine hazırlanır."),
-    UpdatePage("KİLİT EKRANINA EKLE", "Yerini\nsen seç.",
-        "Namaz vakitleri sayfasındaki kurulum yardımını aç. Samsung’da Good Lock içinden LockStar’ı kullan; diğer telefonlarda kilit ekranının widget desteğini kontrol et. Ana ekranına da ekleyebilirsin.",
-        listOf("S23 için" to "Good Lock → LockStar → App Widgets", "Ana ekran" to "Boş alana basılı tut → Widget’lar"), Color(0xFFC2AFE9),
-        "Kilit ekranı widget desteği One UI ve LockStar sürümüne bağlıdır. Namaz vakitleri sayfasındaki kurulum yardımında ayrıntılar ve ayrı bildirim seçeneği bulunur.")
+    UpdatePage("HAFTALIK WIDGET", "Hepsi\nburada.",
+        "Büyük widget artık boş alanı kullanır ve günlerin altında daha fazla etkinlik gösterir. Bir güne dokununca o günün tam listesi açılır.",
+        listOf("Büyük görünüm" to "Alana göre daha fazla madde", "Bir güne dokun" to "Saatleriyle bütün etkinlikler"), updateLime),
+    UpdatePage("GÜNÜN TAM LİSTESİ", "Kaydır,\ndevam et.",
+        "Gün listesi üç maddeyle sınırlı değil. Sığmayan etkinlikleri widget içinde yukarı kaydırarak gör; uzun başlıklar alt satıra devam eder.",
+        listOf("Widget içinde" to "Uygulamayı açmadan kaydır", "Haftaya dön" to "Tarih başlığına veya geri düğmesine dokun"), Color(0xFFC2AFE9))
 )
 
 /** The caller decides when this release guide is shown and persists completion. */
