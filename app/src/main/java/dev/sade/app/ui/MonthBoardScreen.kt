@@ -27,6 +27,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
@@ -40,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.Constraints
 import dev.sade.core.CalendarEvent
 import dev.sade.core.EventOccurrence
+import dev.sade.core.EventColors
 import dev.sade.core.EventPriority
 import dev.sade.core.MonthBoard
 import dev.sade.core.MonthBoardDay
@@ -62,13 +65,12 @@ private val boardTimeFormatter = DateTimeFormatter.ofPattern("HH.mm", boardLocal
 private val highPriorityColor = Color(0xFFBD433D)
 private val middlePriorityColor = Color(0xFFB65E1B)
 private val lowPriorityColor = Color(0xFFF0CF62)
-private fun eventColor(event: CalendarEvent) = when (event.priority) {
+private fun eventColor(event: CalendarEvent) = event.colorArgb?.let { Color(it) } ?: when (event.priority) {
     EventPriority.RED -> highPriorityColor
     EventPriority.ORANGE -> middlePriorityColor
     EventPriority.YELLOW -> lowPriorityColor
     EventPriority.DEFAULT -> if (event.showsWeeklyRepeat) weeklyColor else oneTimeColor
 }
-private fun eventForeground(event: CalendarEvent) = if (event.priority == EventPriority.YELLOW) Color(0xFF332B11) else Color.White
 private fun LocalDate.boardLabel() = format(boardDayFormatter)
 
 /** One clock for the whole board. Its changing values are read only during layout. */
@@ -343,12 +345,13 @@ private fun BoardEventChip(
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
-    val foreground = eventForeground(occurrence.event)
+    val fill = eventColor(occurrence.event).copy(alpha = if (insideMonth) 1f else .45f)
+    val foreground = Color(EventColors.foreground(fill.compositeOver(MaterialTheme.colorScheme.background).toArgb()))
     val time = if (occurrence.event.allDay) "Tüm gün" else
         Instant.ofEpochMilli(occurrence.startEpochMillis).atZone(ZoneId.systemDefault()).format(boardTimeFormatter)
     val chip = Modifier.padding(horizontal = if (expanded) 0.dp else 1.dp, vertical = if (expanded) 4.dp else 1.dp)
         .fillMaxWidth().clip(RoundedCornerShape(if (expanded) 7.dp else 3.dp))
-        .background(eventColor(occurrence.event).copy(alpha = if (insideMonth) 1f else .45f))
+        .background(fill)
         .combinedClickable(onClick = onClick, onLongClick = onLongClick,
             onClickLabel = if (expanded) "Ay görünümüne dön" else "Günü büyüt", onLongClickLabel = "Maddeyi düzenle")
         .semantics { contentDescription = "$time, ${occurrence.event.title}, $dayLabel, ${if (occurrence.event.showsWeeklyRepeat) "Her hafta" else "Tek seferlik"}" }

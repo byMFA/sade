@@ -1,9 +1,14 @@
 package dev.sade.wear
 
+import dev.sade.core.CalendarEvent
+import dev.sade.core.EventColors
 import dev.sade.core.EventPriority
 
 /** Shared accents keep the six-row card and full alarm surface readable. */
 object WatchPriorityColors {
+    fun eventAccent(event: CalendarEvent, background: Int): Int =
+        event.colorArgb?.let { EventColors.readableAccent(it, background) } ?: accent(event.priority)
+
     fun accent(priority: EventPriority): Int = when (priority) {
         EventPriority.RED -> 0xFFE57373.toInt()
         EventPriority.ORANGE -> 0xFFF2A65A.toInt()

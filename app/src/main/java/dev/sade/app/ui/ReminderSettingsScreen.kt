@@ -53,10 +53,10 @@ private fun priorityLabel(priority: EventPriority) = when (priority) {
 }
 
 private fun priorityDescription(priority: EventPriority) = when (priority) {
-    EventPriority.DEFAULT -> "Renk seçmediğin maddelerde bu düzen kullanılır."
-    EventPriority.RED -> "Yüksek öncelikli kırmızı maddelerin hatırlatmaları."
-    EventPriority.ORANGE -> "Orta öncelikli turuncu maddelerin hatırlatmaları."
-    EventPriority.YELLOW -> "Düşük öncelikli sarı maddelerin hatırlatmaları."
+    EventPriority.DEFAULT -> "Varsayılan öncelikli planların hatırlatmaları."
+    EventPriority.RED -> "Yüksek öncelikli planların hatırlatmaları."
+    EventPriority.ORANGE -> "Orta öncelikli planların hatırlatmaları."
+    EventPriority.YELLOW -> "Düşük öncelikli planların hatırlatmaları."
 }
 
 private fun priorityColor(priority: EventPriority, fallback: Color) = when (priority) {

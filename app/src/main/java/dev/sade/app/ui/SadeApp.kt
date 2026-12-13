@@ -37,6 +37,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -60,6 +61,7 @@ import dev.sade.app.widget.SadeWidgetProvider
 import dev.sade.app.widget.MonthCalendarWidgetProvider
 import dev.sade.app.widget.WeekCalendarWidgetProvider
 import dev.sade.core.CalendarEvent
+import dev.sade.core.EventColors
 import dev.sade.core.EventPriority
 import dev.sade.core.EventOccurrence
 import dev.sade.core.ParseResult
@@ -117,16 +119,7 @@ fun SadeApp(voiceRequest: Int, eventRequest: String? = null, eventSequence: Int 
     var prayerTab by rememberSaveable { mutableStateOf(false) }
     var prayerPickerSequence by remember { mutableIntStateOf(0) }
     var prayerCity by remember { mutableStateOf(PrayerRepository(context).selectedCity()) }
-    var showChanges by remember { mutableStateOf(prefs.getString("whats_new_version", "") != "0.9.4") }
-    var showGift by remember {
-        mutableStateOf(!prefs.getBoolean("gift_v094_seen", false) && runCatching {
-            @Suppress("DEPRECATION")
-            val info = context.packageManager.getPackageInfo(context.packageName, 0)
-            @Suppress("DEPRECATION")
-            val version = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
-            version == 20L && info.lastUpdateTime > info.firstInstallTime
-        }.getOrDefault(false))
-    }
+    var showChanges by remember { mutableStateOf(prefs.getString("whats_new_version", "") != "0.9.5") }
     var awarenessEnabled by remember { mutableStateOf(ReminderScheduler.isEnabled(context)) }
     var awarenessSaving by remember { mutableStateOf(false) }
     var requestedBoardDay by remember { mutableStateOf<LocalDate?>(null) }
@@ -300,8 +293,8 @@ fun SadeApp(voiceRequest: Int, eventRequest: String? = null, eventSequence: Int 
         reminderStatus = loaded?.first
         awarenessWindow = loaded?.second ?: ReminderPolicy.THREE_HOURS
     }
-    LaunchedEffect(showChanges, showGift) {
-        if (!showChanges && !showGift && !prefs.getBoolean("escalation_notification_prompted", false)) {
+    LaunchedEffect(showChanges) {
+        if (!showChanges && !prefs.getBoolean("escalation_notification_prompted", false)) {
             prefs.edit().putBoolean("escalation_notification_prompted", true).apply()
             if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                 notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -345,18 +338,9 @@ fun SadeApp(voiceRequest: Int, eventRequest: String? = null, eventSequence: Int 
         onDispose { lifecycle.removeObserver(observer); speech.cancel() }
     }
     SadeTheme(dark) {
-        if (showGift && !voiceOpen && !editor && reminderStatus != null && reminderStatus?.urgent == null) {
-            GiftWelcomeScreen(onOpened = {
-                prefs.edit().putBoolean("gift_v094_seen", true).commit()
-            }, onDone = {
-                prefs.edit().putBoolean("gift_v094_seen", true).commit()
-                showGift = false
-            })
-            return@SadeTheme
-        }
         if (showChanges && !voiceOpen && !editor && reminderStatus != null && reminderStatus?.urgent == null) {
             WhatsNewScreen(onDone = {
-                prefs.edit().putString("whats_new_version", "0.9.4").apply()
+                prefs.edit().putString("whats_new_version", "0.9.5").apply()
                 showChanges = false
             })
             return@SadeTheme
@@ -537,7 +521,8 @@ fun SadeApp(voiceRequest: Int, eventRequest: String? = null, eventSequence: Int 
         if (editor && editing?.let { GoogleCalendarRepository.isExternal(it.id) } == true) {
             GoogleEventSheet(editing!!, onDismiss = { editor = false })
         } else if (editor) {
-            EventEditor(editing, selectedDay, exactDefaultDate = editorFromBoard, onDismiss = { editor = false }, onSave = ::save, onDelete = { event ->
+            val savedColors = remember(revision) { store.savedColors() }
+            EventEditor(editing, selectedDay, savedColors, exactDefaultDate = editorFromBoard, onDismiss = { editor = false }, onSave = ::save, onDelete = { event ->
                 runCatching { store.delete(event.id) }.onSuccess {
                     editor = false
                     scope.launch {
@@ -676,16 +661,17 @@ private fun MonthGrid(month: YearMonth, selected: LocalDate, today: LocalDate, e
 private fun EventRow(occurrence: EventOccurrence, showDate: Boolean, now: ZonedDateTime, onClick: () -> Unit, onToggleWeekly: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val event = occurrence.event
+    val customAccent = event.colorArgb?.let { Color(EventColors.readableAccent(it, colors.background.toArgb())) }
     val start = Instant.ofEpochMilli(occurrence.startEpochMillis).atZone(ZoneId.systemDefault())
     val past = occurrence.endEpochMillis < now.toInstant().toEpochMilli()
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(onClick = onClick)
         .padding(vertical = 8.dp).alpha(if (past) .5f else 1f), verticalAlignment = Alignment.CenterVertically) {
         Text(if (event.allDay) "Tüm gün" else start.format(DateTimeFormatter.ofPattern("HH.mm")),
             modifier = Modifier.width(57.dp), fontSize = if (event.allDay) 11.sp else 17.sp,
-            color = event.priority.planColor(colors.primary), fontWeight = FontWeight.Medium)
+            color = customAccent ?: event.priority.planColor(colors.primary), fontWeight = FontWeight.Medium)
         Column(Modifier.weight(1f).padding(start = 12.dp, end = 3.dp)) {
             Text(event.title.firstUpper(), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                color = event.priority.planColor(colors.onSurface))
+                color = customAccent ?: event.priority.planColor(colors.onSurface))
             if (showDate || GoogleCalendarRepository.isExternal(event.id)) Text(
                 (if (showDate) start.toLocalDate().format(DateTimeFormatter.ofPattern("d MMM · EEE", tr)) else "") +
                     (if (GoogleCalendarRepository.isExternal(event.id)) (if (showDate) " · " else "") + "Google Takvim" else ""),
@@ -734,7 +720,7 @@ private fun SheetHandle() {
 }
 
 @Composable
-private fun EventEditor(event: CalendarEvent?, defaultDate: LocalDate, exactDefaultDate: Boolean = false, onDismiss: () -> Unit, onSave: (CalendarEvent) -> Unit, onDelete: (CalendarEvent) -> Unit) {
+private fun EventEditor(event: CalendarEvent?, defaultDate: LocalDate, savedColors: List<Int>, exactDefaultDate: Boolean = false, onDismiss: () -> Unit, onSave: (CalendarEvent) -> Unit, onDelete: (CalendarEvent) -> Unit) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
     val initialStart = remember(event, defaultDate) {
@@ -748,6 +734,7 @@ private fun EventEditor(event: CalendarEvent?, defaultDate: LocalDate, exactDefa
     var note by remember { mutableStateOf(event?.note ?: "") }
     var weekly by remember { mutableStateOf(event?.repeatWeekly ?: false) }
     var priority by remember { mutableStateOf(event?.priority ?: EventPriority.DEFAULT) }
+    var colorArgb by rememberSaveable(event?.id) { mutableStateOf(event?.colorArgb) }
     var error by remember { mutableStateOf<String?>(null) }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = colors.surface, dragHandle = { SheetHandle() }) {
         Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 28.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
@@ -756,12 +743,16 @@ private fun EventEditor(event: CalendarEvent?, defaultDate: LocalDate, exactDefa
                 if (event != null) IconButton(onClick = { onDelete(event) }) { Icon(Icons.Outlined.DeleteOutline, "Etkinliği sil", tint = colors.error) }
             }
             OutlinedTextField(title, { title = it.take(300); error = null }, label = { Text("Ne yapacaksın?") }, modifier = Modifier.fillMaxWidth(), shape = round, singleLine = true)
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                EventPriority.entries.forEach { option ->
-                    FilterChip(selected = option == priority, onClick = { priority = option },
-                        label = { Text(option.planLabel()) }, leadingIcon = {
-                            Box(Modifier.size(8.dp).background(option.planColor(colors.primary), CircleShape))
-                        })
+            EventColorPicker(colorArgb, savedColors) { colorArgb = it }
+            Column {
+                Text("Hatırlatma önceliği", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    EventPriority.entries.forEach { option ->
+                        FilterChip(selected = option == priority, onClick = { priority = option },
+                            label = { Text(option.planLabel()) }, leadingIcon = {
+                                Box(Modifier.size(8.dp).background(option.planColor(colors.primary), CircleShape))
+                            })
+                    }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -783,9 +774,11 @@ private fun EventEditor(event: CalendarEvent?, defaultDate: LocalDate, exactDefa
                 when {
                     title.isBlank() -> error = "Planına bir isim ver."
                     !exactDefaultDate && !weekly && start.isBefore(ZonedDateTime.now()) && (event == null || start.toInstant().toEpochMilli() != event.startEpochMillis) -> error = "Gelecekte bir tarih ve saat seç."
-                    else -> onSave(CalendarEvent(id = event?.id ?: java.util.UUID.randomUUID().toString(), title = title.trim(), startEpochMillis = start.toInstant().toEpochMilli(), durationMinutes = event?.durationMinutes ?: 60, note = note.trim(),
-                        repeatWeekly = weekly, repeatZoneId = if (event?.repeatWeekly == true && event.repeatZoneId.isNotBlank()) event.repeatZoneId else ZoneId.systemDefault().id,
-                        priority = priority))
+                    else -> onSave((event ?: CalendarEvent(title = title.trim(), startEpochMillis = start.toInstant().toEpochMilli())).copy(
+                        title = title.trim(), startEpochMillis = start.toInstant().toEpochMilli(), note = note.trim(),
+                        repeatWeekly = weekly,
+                        repeatZoneId = if (weekly && event?.repeatZoneId.isNullOrBlank()) ZoneId.systemDefault().id else event?.repeatZoneId.orEmpty(),
+                        priority = priority, colorArgb = colorArgb))
                 }
             }, modifier = Modifier.fillMaxWidth().height(54.dp), shape = CircleShape) { Text(if (event == null) "Takvime ekle" else "Değişiklikleri kaydet") }
         }

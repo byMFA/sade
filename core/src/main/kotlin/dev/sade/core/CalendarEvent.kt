@@ -13,7 +13,9 @@ data class CalendarEvent(
     val allDay: Boolean = false,
     /** An expanded occurrence whose source repeats weekly; never expands a second time. */
     val sourceWeekly: Boolean = false,
-    val priority: EventPriority = EventPriority.DEFAULT
+    val priority: EventPriority = EventPriority.DEFAULT,
+    /** Optional display color. Reminder policy still uses [priority]. */
+    val colorArgb: Int? = null,
 ) {
     val showsWeeklyRepeat: Boolean get() = repeatWeekly || sourceWeekly
 }

@@ -13,9 +13,10 @@
                     android:layout_alignParentStart="true" android:layout_centerVertical="true"
                     android:textColor="#4D5E3E" android:textSize="10sp" android:fontFamily="sans-serif-medium"
                     android:maxLines="1" android:includeFontPadding="false" />
-                <TextView android:id="@id/widget_day_1" android:layout_width="30dp" android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true" android:layout_centerVertical="true" android:gravity="end"
-                    android:textColor="#777B70" android:textSize="9sp" android:fontFamily="@font/hanken"
+                <TextView android:id="@id/widget_day_1" android:layout_width="30dp" android:layout_height="14dp"
+                    android:layout_alignParentEnd="true" android:layout_centerVertical="true" android:gravity="end|center_vertical"
+                    android:textColor="@color/calendar_widget_secondary" android:textSize="11sp" android:textStyle="bold" android:fontFamily="@font/hanken"
+                            android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="11sp" android:autoSizeStepGranularity="1sp"
                     android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" />
                 <TextView android:id="@id/widget_title_1" android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:layout_toEndOf="@id/widget_time_1" android:layout_toStartOf="@id/widget_day_1"
@@ -29,9 +30,10 @@
                     android:layout_alignParentStart="true" android:layout_centerVertical="true"
                     android:textColor="#4D5E3E" android:textSize="10sp" android:fontFamily="sans-serif-medium"
                     android:maxLines="1" android:includeFontPadding="false" />
-                <TextView android:id="@id/widget_day_2" android:layout_width="30dp" android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true" android:layout_centerVertical="true" android:gravity="end"
-                    android:textColor="#777B70" android:textSize="9sp" android:fontFamily="@font/hanken"
+                <TextView android:id="@id/widget_day_2" android:layout_width="30dp" android:layout_height="14dp"
+                    android:layout_alignParentEnd="true" android:layout_centerVertical="true" android:gravity="end|center_vertical"
+                    android:textColor="@color/calendar_widget_secondary" android:textSize="11sp" android:textStyle="bold" android:fontFamily="@font/hanken"
+                            android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="11sp" android:autoSizeStepGranularity="1sp"
                     android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" />
                 <TextView android:id="@id/widget_title_2" android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:layout_toEndOf="@id/widget_time_2" android:layout_toStartOf="@id/widget_day_2"
@@ -45,9 +47,10 @@
                     android:layout_alignParentStart="true" android:layout_centerVertical="true"
                     android:textColor="#4D5E3E" android:textSize="10sp" android:fontFamily="sans-serif-medium"
                     android:maxLines="1" android:includeFontPadding="false" />
-                <TextView android:id="@id/widget_day_3" android:layout_width="30dp" android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true" android:layout_centerVertical="true" android:gravity="end"
-                    android:textColor="#777B70" android:textSize="9sp" android:fontFamily="@font/hanken"
+                <TextView android:id="@id/widget_day_3" android:layout_width="30dp" android:layout_height="14dp"
+                    android:layout_alignParentEnd="true" android:layout_centerVertical="true" android:gravity="end|center_vertical"
+                    android:textColor="@color/calendar_widget_secondary" android:textSize="11sp" android:textStyle="bold" android:fontFamily="@font/hanken"
+                            android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="11sp" android:autoSizeStepGranularity="1sp"
                     android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" />
                 <TextView android:id="@id/widget_title_3" android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:layout_toEndOf="@id/widget_time_3" android:layout_toStartOf="@id/widget_day_3"
@@ -57,7 +60,7 @@
             </RelativeLayout>
         </LinearLayout>
         <TextView android:id="@+id/widget_empty" android:layout_width="match_parent" android:layout_height="match_parent"
-            android:gravity="center_vertical" android:text="@string/widget_empty_hint" android:textColor="#777B70"
+            android:gravity="center_vertical" android:text="@string/widget_empty_hint" android:textColor="@color/calendar_widget_secondary"
             android:textSize="11sp" android:maxLines="2" android:ellipsize="end" android:fontFamily="@font/hanken"
             android:includeFontPadding="false" />
     </FrameLayout>

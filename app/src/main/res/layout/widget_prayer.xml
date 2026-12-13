@@ -23,6 +23,6 @@
     <TextView android:id="@+id/prayer_widget_place"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="3dp" android:text="@string/prayer_widget_preview_place"
-        android:textColor="#777B70" android:textSize="9sp" android:fontFamily="@font/hanken"
+        android:textColor="@color/calendar_widget_secondary" android:textSize="10sp" android:textStyle="bold" android:fontFamily="@font/hanken"
         android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" />
 </LinearLayout>

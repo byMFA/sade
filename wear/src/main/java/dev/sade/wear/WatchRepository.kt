@@ -70,6 +70,11 @@ class WatchRepository(context: Context) {
         (0 until array.length()).map { index ->
             array.getJSONObject(index).let {
                 val weekly = preserveWeeklyAnchor && it.optBoolean("repeatWeekly", false)
+                val color = when (val value = it.opt("colorArgb")) {
+                    is Int -> value
+                    is Long -> value.toInt().takeIf { color -> color.toLong() == value }
+                    else -> null
+                }?.takeIf { color -> color ushr 24 == 0xFF }
                 CalendarEvent(
                     id = it.getString("id"), title = it.getString("title"),
                     startEpochMillis = if (weekly) it.optLong("repeatAnchorEpochMillis", it.getLong("startEpochMillis"))
@@ -78,6 +83,7 @@ class WatchRepository(context: Context) {
                     repeatWeekly = weekly, repeatZoneId = it.optString("repeatZoneId", ""),
                     allDay = it.optBoolean("allDay", false), sourceWeekly = it.optBoolean("sourceWeekly", false),
                     priority = EventPriority.fromName(it.optString("priority")),
+                    colorArgb = color,
                 )
             }
         }.filter { it.id.isNotBlank() && it.title.isNotBlank() }

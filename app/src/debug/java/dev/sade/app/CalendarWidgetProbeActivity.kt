@@ -18,6 +18,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import dev.sade.app.widget.CalendarWidgets
+import dev.sade.app.widget.MonthCalendarWidgetProvider
 import dev.sade.app.widget.WeekCalendarWidgetProvider
 import kotlin.math.roundToInt
 
@@ -31,7 +32,10 @@ class CalendarWidgetProbeActivity : Activity() {
     private var widgetId = AppWidgetManager.INVALID_APPWIDGET_ID
     private var targetHeight = 96
     private var bound = false
-    private val provider by lazy { ComponentName(this, WeekCalendarWidgetProvider::class.java) }
+    private val provider by lazy {
+        ComponentName(this, if (intent.getBooleanExtra("monthly", false)) MonthCalendarWidgetProvider::class.java
+        else WeekCalendarWidgetProvider::class.java)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -168,7 +172,7 @@ class CalendarWidgetProbeActivity : Activity() {
     }
 
     private fun refreshProvider() {
-        sendBroadcast(Intent(this, WeekCalendarWidgetProvider::class.java).setAction(CalendarWidgets.REFRESH))
+        sendBroadcast(Intent(CalendarWidgets.REFRESH).setComponent(provider))
     }
 
     private fun showStatus() {

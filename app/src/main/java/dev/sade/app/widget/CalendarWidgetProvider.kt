@@ -1,7 +1,5 @@
 package dev.sade.app.widget
 
-import dev.sade.core.EventPriority
-
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
@@ -101,10 +99,8 @@ object CalendarWidgets {
     private val shortDate = DateTimeFormatter.ofPattern("d MMM", tr)
     private val fullDate = DateTimeFormatter.ofPattern("d MMMM yyyy EEEE", tr)
     private val timeFormat = DateTimeFormatter.ofPattern("HH.mm", tr)
-    private val dark = Color.rgb(41, 45, 39)
-    private val muted = Color.rgb(127, 131, 121)
-    private val weekend = Color.rgb(192, 80, 83)
     private const val INLINE_DAY_LIMIT = 100
+    private const val COMPACT_WEEK_HEIGHT = 104
     private val titles = intArrayOf(R.id.calendar_event_1, R.id.calendar_event_2, R.id.calendar_event_3)
     internal fun preferences(context: Context) = context.getSharedPreferences("sade_calendar_widgets", Context.MODE_PRIVATE)
 
@@ -141,7 +137,7 @@ object CalendarWidgets {
             val availableHeight = height(context, options, 96).coerceIn(50, 1200)
             val focused = preferences(context).getString("focus_$id", "")
                 ?.let { value -> days.firstOrNull { it.date.toString() == value } }
-            fun variant(height: Int) = render(context, id, false, height < 90,
+            fun variant(height: Int) = render(context, id, false, height < COMPACT_WEEK_HEIGHT,
                 YearMonth.from(selected), days, today, zone, height, loaded.isFailure)
             val views = if (focused != null || Build.VERSION.SDK_INT < 31) variant(availableHeight)
             else {
@@ -169,9 +165,27 @@ object CalendarWidgets {
     private fun render(context: Context, id: Int, monthly: Boolean, tight: Boolean, month: YearMonth,
                        days: List<MonthBoardDay>, today: LocalDate, zone: ZoneId, height: Int, failed: Boolean): RemoteViews {
         val views = RemoteViews(context.packageName, if (monthly) R.layout.calendar_widget_month else R.layout.calendar_widget_week)
-        views.setViewVisibility(R.id.calendar_header, if (tight) View.GONE else View.VISIBLE)
+        val focused = if (monthly) null else preferences(context).getString("focus_$id", "")
+            ?.let { value -> days.firstOrNull { it.date.toString() == value } }
+        val navigationHeight = when {
+            monthly && tight && Build.VERSION.SDK_INT >= 31 -> 36
+            monthly -> 48
+            focused != null && tight -> 0
+            height < 62 && Build.VERSION.SDK_INT >= 31 -> 24
+            height < 62 -> 0
+            height < 90 && Build.VERSION.SDK_INT >= 31 -> 32
+            else -> 36
+        }
+        views.setViewVisibility(R.id.calendar_header, if (navigationHeight == 0) View.GONE else View.VISIBLE)
+        if (Build.VERSION.SDK_INT >= 31 && navigationHeight > 0) {
+            views.setViewLayoutHeight(R.id.calendar_header, navigationHeight.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
+        }
+        val first = days.first().date
+        val last = days.last().date
+        val weekCaption = if (YearMonth.from(first) == YearMonth.from(last)) "${first.dayOfMonth}–${last.format(shortDate)}"
+            else "${first.format(shortDate)}–${last.format(shortDate)}"
         views.setTextViewText(R.id.calendar_period, if (monthly) month.atDay(1).format(monthFormat).replaceFirstChar { it.titlecase(tr) }
-            else "${days.first().date.format(shortDate)}–${days.last().date.format(shortDate)}")
+            else weekCaption)
         views.setTextViewText(R.id.calendar_today, today.dayOfMonth.toString())
         views.setOnClickPendingIntent(R.id.calendar_previous, navigate(context, id, monthly, PREVIOUS))
         views.setOnClickPendingIntent(R.id.calendar_next, navigate(context, id, monthly, NEXT))
@@ -186,8 +200,6 @@ object CalendarWidgets {
         }
         views.setViewVisibility(R.id.calendar_error, if (failed) View.VISIBLE else View.GONE)
         views.removeAllViews(R.id.calendar_rows)
-        val focused = if (monthly) null else preferences(context).getString("focus_$id", "")
-            ?.let { value -> days.firstOrNull { it.date.toString() == value } }
         if (!monthly) {
             views.setViewVisibility(R.id.calendar_rows, if (focused == null) View.VISIBLE else View.GONE)
             views.setViewVisibility(R.id.calendar_focus_panel, if (focused == null) View.GONE else View.VISIBLE)
@@ -197,9 +209,10 @@ object CalendarWidgets {
             focusedDay(context, views, id, focused, zone, tight)
             return views
         }
+        val gridHeight = (height - navigationHeight - 6 - if (monthly) 22 else 0).coerceAtLeast(0)
+        val rowHeight = (gridHeight / (days.size / 7) - 1).coerceAtLeast(0) // Each week also has a 1 dp divider.
         days.chunked(7).forEach { week ->
             val row = RemoteViews(context.packageName, R.layout.calendar_widget_row)
-            val rowHeight = if (monthly) ((height - if (tight) 28 else 68) / (days.size / 7)).coerceAtLeast(22) else if (tight) height - 6 else height - 28
             week.forEach { day -> row.addView(R.id.calendar_week_cells, cell(context, id, monthly, tight, month, day, today, zone, rowHeight)) }
             views.addView(R.id.calendar_rows, row)
         }
@@ -216,26 +229,35 @@ object CalendarWidgets {
         val inside = !monthly || YearMonth.from(day.date) == month
         val isToday = day.date == today
         val weekendDay = day.date.dayOfWeek.value >= 6
+        val ink = context.getColor(R.color.calendar_widget_ink)
+        val secondary = context.getColor(R.color.calendar_widget_secondary)
+        val weekend = context.getColor(R.color.calendar_widget_weekend)
         views.setTextViewText(R.id.calendar_number, day.date.dayOfMonth.toString())
-        views.setTextColor(R.id.calendar_number, when { isToday -> Color.WHITE; !inside -> Color.LTGRAY; weekendDay -> weekend; else -> dark })
+        views.setTextColor(R.id.calendar_number, when { isToday -> Color.WHITE; !inside -> secondary; weekendDay -> weekend; else -> ink })
         views.setInt(R.id.calendar_number, "setBackgroundResource", if (isToday) R.drawable.calendar_widget_today_number else R.drawable.calendar_widget_transparent)
         views.setInt(R.id.calendar_cell_root, "setBackgroundResource", if (isToday) R.drawable.calendar_widget_today_cell else R.drawable.calendar_widget_transparent)
+        val showWeekday = rowHeight >= 45
         if (!monthly) {
+            views.setViewVisibility(R.id.calendar_weekday, if (showWeekday) View.VISIBLE else View.GONE)
             views.setTextViewText(R.id.calendar_weekday, listOf("Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz")[day.date.dayOfWeek.value - 1])
-            views.setTextColor(R.id.calendar_weekday, if (weekendDay) weekend else muted)
+            views.setTextColor(R.id.calendar_weekday, if (weekendDay) weekend else secondary)
         }
+        val compactWeek = !monthly && (tight || rowHeight < 65)
         val preview = if (!monthly) CalendarWidgetPreview.weekPreview(rowHeight, day.occurrences.size,
-            context.resources.configuration.fontScale, tight) else null
+            context.resources.configuration.fontScale, compactWeek, dateHeightDp = if (showWeekday) 32 else 18) else null
         val lines = preview?.maxLines ?: if (tight || rowHeight < 54) 1 else 2
-        val capacity = preview?.visibleCount ?: if (tight) 1 else ((rowHeight - 28) / (if (lines == 2) 25 else 13)).coerceIn(1, 3)
+        val capacity = preview?.visibleCount ?: when {
+            tight -> if (rowHeight >= 27) 1 else 0
+            else -> ((rowHeight - 28) / (if (lines == 2) 25 else 13)).coerceIn(0, 3)
+        }
         if (!monthly) {
             views.removeAllViews(R.id.calendar_event_rows)
             day.occurrences.take(capacity).forEach { occurrence ->
                 val row = RemoteViews(context.packageName, R.layout.calendar_widget_preview_event)
                 row.setTextViewText(R.id.calendar_preview_title, occurrence.event.title.take(120))
                 row.setInt(R.id.calendar_preview_title, "setMaxLines", lines)
-                row.setTextViewTextSize(R.id.calendar_preview_title, TypedValue.COMPLEX_UNIT_SP, if (tight) 9f else 9.5f)
-                row.setInt(R.id.calendar_preview_title, "setBackgroundResource", CalendarWidgetDayRows.background(occurrence))
+                row.setTextViewTextSize(R.id.calendar_preview_title, TypedValue.COMPLEX_UNIT_SP, if (compactWeek) 9f else 9.5f)
+                CalendarWidgetDayRows.style(context, row, R.id.calendar_preview_title, occurrence)
                 views.addView(R.id.calendar_event_rows, row)
             }
         } else {
@@ -246,13 +268,12 @@ object CalendarWidgets {
                     views.setTextViewText(titleId, occurrence.event.title)
                     views.setInt(titleId, "setMaxLines", lines)
                     views.setTextViewTextSize(titleId, TypedValue.COMPLEX_UNIT_SP, if (tight) 9f else 10f)
-                    views.setInt(titleId, "setBackgroundResource", if (!inside) R.drawable.calendar_widget_event_muted
-                        else CalendarWidgetDayRows.background(occurrence))
+                    CalendarWidgetDayRows.style(context, views, titleId, occurrence, outsideMonth = !inside)
                 }
             }
         }
         val remaining = (day.occurrences.size - capacity).coerceAtLeast(0)
-        views.setViewVisibility(R.id.calendar_more, if (remaining > 0 && !tight) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.calendar_more, if (remaining > 0 && !tight && !compactWeek) View.VISIBLE else View.GONE)
         views.setTextViewText(R.id.calendar_more, "+$remaining")
         views.setOnClickPendingIntent(R.id.calendar_cell_root,
             if (monthly) open(context, id, day.date) else weekAction(context, id, SELECT_DAY, day.date))
@@ -266,7 +287,7 @@ object CalendarWidgets {
     private fun focusedDay(context: Context, views: RemoteViews, id: Int, day: MonthBoardDay, zone: ZoneId, tight: Boolean) {
         views.setTextViewText(R.id.calendar_focus_heading,
             day.date.format(DateTimeFormatter.ofPattern("d MMMM · EEEE", tr)))
-        views.setTextViewTextSize(R.id.calendar_focus_heading, TypedValue.COMPLEX_UNIT_SP, if (tight) 11f else 12f)
+        views.setTextViewTextSize(R.id.calendar_focus_heading, TypedValue.COMPLEX_UNIT_SP, if (tight) 12f else 14f)
         val back = weekAction(context, id, CLEAR_DAY)
         views.setOnClickPendingIntent(R.id.calendar_focus_heading, back)
         views.setOnClickPendingIntent(R.id.calendar_focus_return, back)

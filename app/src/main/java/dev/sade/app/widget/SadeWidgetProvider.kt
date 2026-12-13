@@ -1,7 +1,5 @@
 package dev.sade.app.widget
 
-import dev.sade.core.EventPriority
-
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
@@ -21,6 +19,8 @@ import dev.sade.app.R
 import dev.sade.app.data.EventStore
 import dev.sade.app.reminders.ReminderScheduler
 import dev.sade.app.speech.TodayReadoutService
+import dev.sade.core.EventColors
+import dev.sade.core.EventPriority
 import dev.sade.core.UpcomingAgenda
 import java.time.Instant
 import java.time.LocalDate
@@ -101,8 +101,10 @@ class SadeWidgetProvider : AppWidgetProvider() {
                                 EventPriority.YELLOW -> 0xFF8A6819.toInt()
                                 else -> 0xFF293029.toInt()
                             }
-                            views.setTextColor(titles[i], priorityColor)
-                            views.setTextColor(times[i], if (event.priority == EventPriority.DEFAULT) 0xFF556B46.toInt() else priorityColor)
+                            val customColor = event.colorArgb?.let { EventColors.readableAccent(it, 0xFFF5F2EA.toInt()) }
+                            views.setTextColor(titles[i], customColor ?: priorityColor)
+                            val timeColor = if (event.priority == EventPriority.DEFAULT) 0xFF3F5033.toInt() else priorityColor
+                            views.setTextColor(times[i], customColor ?: timeColor)
                             views.setTextViewText(times[i], if (event.allDay) "Tüm gün" else start.format(DateTimeFormatter.ofPattern("HH.mm", tr)))
                             views.setTextViewTextSize(times[i], android.util.TypedValue.COMPLEX_UNIT_SP, if (event.allDay) 8.5f else 10f)
                             views.setTextViewText(days[i], day)

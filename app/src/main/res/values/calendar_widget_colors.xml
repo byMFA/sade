@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="calendar_widget_ink">#22261F</color>
+    <color name="calendar_widget_secondary">#4C5545</color>
+    <color name="calendar_widget_weekend">#9D3037</color>
+    <color name="calendar_widget_event_single">#286343</color>
+    <color name="calendar_widget_event_weekly">#643F85</color>
+    <color name="calendar_widget_event_red">#A33239</color>
+    <color name="calendar_widget_event_orange">#A25012</color>
+    <color name="calendar_widget_event_yellow">#D6A826</color>
+    <color name="calendar_widget_event_muted">#D5DDCF</color>
+</resources>

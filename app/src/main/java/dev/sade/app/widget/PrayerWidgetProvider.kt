@@ -64,7 +64,7 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                 setTextViewText(R.id.prayer_widget_empty, if (city == null) "Namaz vakitlerini aç" else "Bağlantı bekleniyor")
                 setViewVisibility(R.id.prayer_widget_place, if (compact) View.GONE else View.VISIBLE)
                 val targetClock = countdown?.let { Instant.ofEpochMilli(it.targetEpochMillis).atZone(PrayerZone).format(clock) }
-                setTextViewText(R.id.prayer_widget_place, listOfNotNull(city?.displayName, targetClock).joinToString(" · "))
+                setTextViewText(R.id.prayer_widget_place, listOfNotNull(targetClock, city?.displayName).joinToString(" · "))
                 // The host ticks this natively; no foreground service or per-second app wake-ups.
                 setChronometerCountDown(R.id.prayer_widget_counter, true)
                 setChronometer(R.id.prayer_widget_counter,

@@ -13,16 +13,18 @@ object CalendarWidgetPreview {
         eventCount: Int,
         fontScale: Float = 1f,
         tight: Boolean = false,
+        dateHeightDp: Int = 28,
     ): Preview {
         val count = eventCount.coerceAtLeast(0)
         val lines = if (tight) 1 else 2
-        if (count == 0 || rowHeightDp <= 28) return Preview(0, lines)
+        val dateHeight = dateHeightDp.coerceAtLeast(0)
+        if (count == 0 || rowHeightDp <= dateHeight) return Preview(0, lines)
 
         val scale = fontScale.takeIf { it.isFinite() && it > 0f }?.toDouble() ?: 1.0
         val fontSp = if (tight) 9.0 else 9.5
         val textLine = ceil(fontSp * 1.25 * scale).coerceIn(1.0, Int.MAX_VALUE.toDouble()).toLong()
         val labelHeight = textLine * lines + 1L
-        val available = rowHeightDp.toLong() - 28L // Weekday and day number.
+        val available = rowHeightDp.toLong() - dateHeight
         val withoutFooter = (available / labelHeight).coerceAtMost(MAX_PREVIEW_ROWS.toLong()).toInt()
         if (count <= withoutFooter) return Preview(count, lines)
 

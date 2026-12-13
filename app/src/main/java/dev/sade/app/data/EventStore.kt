@@ -33,6 +33,10 @@ class EventStore(context: Context) {
 
     fun find(id: String): CalendarEvent? = all().find { it.id == id }
 
+    fun savedColors(): List<Int> = synchronized(lock) {
+        preferences.getStringSet("event_palette", emptySet()).orEmpty().mapNotNull(String::toIntOrNull)
+    }
+
     /** Serializes reminder delivery with edits/deletion of the same saved series. */
     internal fun withCurrentEvent(id: String, action: (CalendarEvent?) -> Unit) = synchronized(lock) {
         action(find(id))
@@ -109,7 +113,9 @@ class EventStore(context: Context) {
 
     private fun save(events: List<CalendarEvent>) {
         val json = JSONArray().apply { events.sortedBy { it.startEpochMillis }.forEach { put(toJson(it)) } }
-        if (!preferences.edit().putString("events", json.toString()).commit()) {
+        val palette = preferences.getStringSet("event_palette", emptySet()).orEmpty() +
+            events.mapNotNull { it.colorArgb?.toString() }
+        if (!preferences.edit().putString("events", json.toString()).putStringSet("event_palette", palette).commit()) {
             throw IOException("Etkinlik kaydedilemedi. Lütfen yeniden dene.")
         }
         revision.value += 1
@@ -133,6 +139,7 @@ class EventStore(context: Context) {
         }
         private fun valid(event: CalendarEvent) = event.id.isNotBlank() && event.id.length <= 100 &&
             event.title.isNotBlank() && event.title.length <= 300 && event.durationMinutes in 1..10080 &&
+            (event.colorArgb?.let { it ushr 24 == 255 } ?: true) &&
             event.note.length <= 10_000 && event.startEpochMillis in 0L..32_503_680_000_000L &&
             event.repeatZoneId.length <= 100 && (!event.repeatWeekly || event.repeatZoneId.isBlank() ||
             runCatching { ZoneId.of(event.repeatZoneId) }.isSuccess)
@@ -143,6 +150,7 @@ class EventStore(context: Context) {
             put("repeatWeekly", event.repeatWeekly); put("repeatZoneId", event.repeatZoneId)
             put("allDay", event.allDay); put("sourceWeekly", event.sourceWeekly)
             put("priority", event.priority.name)
+            event.colorArgb?.let { put("colorArgb", it) }
         }
         fun fromJson(json: JSONObject) = CalendarEvent(
             id = json.getString("id"), title = json.getString("title"),
@@ -150,7 +158,9 @@ class EventStore(context: Context) {
             durationMinutes = json.optInt("durationMinutes", 60), note = json.optString("note", ""),
             repeatWeekly = json.optBoolean("repeatWeekly", false), repeatZoneId = json.optString("repeatZoneId", ""),
             allDay = json.optBoolean("allDay", false), sourceWeekly = json.optBoolean("sourceWeekly", false),
-            priority = runCatching { EventPriority.valueOf(json.optString("priority", "DEFAULT")) }.getOrDefault(EventPriority.DEFAULT)
+            priority = runCatching { EventPriority.valueOf(json.optString("priority", "DEFAULT")) }.getOrDefault(EventPriority.DEFAULT),
+            colorArgb = json.optLong("colorArgb", 0).takeIf { it in Int.MIN_VALUE.toLong()..-1L }
+                ?.toInt()?.takeIf { it ushr 24 == 255 },
         )
     }
 }

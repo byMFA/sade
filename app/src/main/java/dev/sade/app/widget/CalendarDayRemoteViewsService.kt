@@ -4,11 +4,14 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.os.Build
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 import dev.sade.app.R
 import dev.sade.app.data.EventStore
 import dev.sade.core.CalendarWidgetModel
+import dev.sade.core.EventColors
 import dev.sade.core.EventOccurrence
 import dev.sade.core.EventPriority
 import java.time.Instant
@@ -52,11 +55,25 @@ class CalendarDayRemoteViewsService : RemoteViewsService() {
 
 internal object CalendarWidgetDayRows {
     private val timeFormat = DateTimeFormatter.ofPattern("HH.mm", Locale.forLanguageTag("tr-TR"))
-    fun background(occurrence: EventOccurrence) = when (occurrence.event.priority) {
-        EventPriority.RED -> R.drawable.calendar_widget_event_red
-        EventPriority.ORANGE -> R.drawable.calendar_widget_event_orange
-        EventPriority.YELLOW -> R.drawable.calendar_widget_event_yellow
-        else -> if (occurrence.event.showsWeeklyRepeat) R.drawable.calendar_widget_event_weekly else R.drawable.calendar_widget_event_single
+    fun style(context: Context, views: RemoteViews, id: Int, occurrence: EventOccurrence, outsideMonth: Boolean = false) {
+        val event = occurrence.event
+        val paint = when {
+            outsideMonth -> EventPaint.MUTED
+            event.priority == EventPriority.RED -> EventPaint.RED
+            event.priority == EventPriority.ORANGE -> EventPaint.ORANGE
+            event.priority == EventPriority.YELLOW -> EventPaint.YELLOW
+            event.showsWeeklyRepeat -> EventPaint.WEEKLY
+            else -> EventPaint.SINGLE
+        }
+        val chosen = event.colorArgb
+        views.setInt(id, "setBackgroundResource", paint.drawable)
+        if (Build.VERSION.SDK_INT >= 31) {
+            // Setting a null tint clears recycled collection rows that had a custom color.
+            views.setColorStateList(id, "setBackgroundTintList", chosen?.let { ColorStateList.valueOf(it) })
+        } else if (chosen != null) {
+            views.setInt(id, "setBackgroundColor", chosen)
+        }
+        views.setTextColor(id, EventColors.foreground(chosen ?: context.getColor(paint.color)))
     }
 
     fun view(context: Context, occurrence: EventOccurrence, tight: Boolean, zone: ZoneId): RemoteViews {
@@ -65,7 +82,16 @@ internal object CalendarWidgetDayRows {
         val time = if (occurrence.event.allDay) "Tüm gün" else Instant.ofEpochMilli(occurrence.startEpochMillis).atZone(zone).format(timeFormat)
         // Full labels wrap; the ListView can scroll through every record in the day.
         views.setTextViewText(R.id.calendar_day_event_text, "$time  ${occurrence.event.title}")
-        views.setInt(R.id.calendar_day_event_text, "setBackgroundResource", background(occurrence))
+        style(context, views, R.id.calendar_day_event_text, occurrence)
         return views
+    }
+
+    private enum class EventPaint(val drawable: Int, val color: Int) {
+        MUTED(R.drawable.calendar_widget_event_muted, R.color.calendar_widget_event_muted),
+        RED(R.drawable.calendar_widget_event_red, R.color.calendar_widget_event_red),
+        ORANGE(R.drawable.calendar_widget_event_orange, R.color.calendar_widget_event_orange),
+        YELLOW(R.drawable.calendar_widget_event_yellow, R.color.calendar_widget_event_yellow),
+        WEEKLY(R.drawable.calendar_widget_event_weekly, R.color.calendar_widget_event_weekly),
+        SINGLE(R.drawable.calendar_widget_event_single, R.color.calendar_widget_event_single),
     }
 }

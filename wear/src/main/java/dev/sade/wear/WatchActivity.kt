@@ -42,6 +42,7 @@ class WatchActivity : Activity(), DataClient.OnDataChangedListener {
     private var acknowledging = false
     private var localMessage = ""
     private val locale = Locale.forLanguageTag("tr-TR")
+    private val backgroundColor = Color.rgb(25, 29, 24)
     private val cream = Color.rgb(245, 242, 234)
     private val muted = Color.rgb(164, 173, 153)
     private val refreshReceiver = object : BroadcastReceiver() {
@@ -52,9 +53,9 @@ class WatchActivity : Activity(), DataClient.OnDataChangedListener {
         super.onCreate(savedInstanceState)
         repository = WatchRepository(this)
         todayView = savedInstanceState?.getBoolean("today_view") ?: false
-        window.statusBarColor = Color.rgb(25, 29, 24)
+        window.statusBarColor = backgroundColor
         val scroll = ScrollView(this).apply {
-            setBackgroundColor(Color.rgb(25, 29, 24))
+            setBackgroundColor(backgroundColor)
             isFillViewport = true
             isVerticalScrollBarEnabled = true
             isFocusable = true
@@ -225,7 +226,10 @@ class WatchActivity : Activity(), DataClient.OnDataChangedListener {
             val date = if (event.allDay) start.format(DateTimeFormatter.ofPattern("d MMM · 'Tüm gün'", locale))
                 else start.format(DateTimeFormatter.ofPattern(if (todayView) "HH:mm" else "d MMM · HH:mm", locale))
             text(date, 11f, muted)
-            text(event.title, 16f, WatchPriorityColors.accent(event.priority)).apply { maxLines = 3; ellipsize = TextUtils.TruncateAt.END }
+            text(event.title, 16f, WatchPriorityColors.eventAccent(event, backgroundColor)).apply {
+                maxLines = 3
+                ellipsize = TextUtils.TruncateAt.END
+            }
         }
         if (todayView && !repository.todayComplete()) {
             space(10)

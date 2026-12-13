@@ -62,12 +62,12 @@ private data class UpdatePage(
 )
 
 private val updatePages = listOf(
-    UpdatePage("HAFTALIK WIDGET", "Hepsi\nburada.",
-        "Büyük widget artık boş alanı kullanır ve günlerin altında daha fazla etkinlik gösterir. Bir güne dokununca o günün tam listesi açılır.",
-        listOf("Büyük görünüm" to "Alana göre daha fazla madde", "Bir güne dokun" to "Saatleriyle bütün etkinlikler"), updateLime),
-    UpdatePage("GÜNÜN TAM LİSTESİ", "Kaydır,\ndevam et.",
-        "Gün listesi üç maddeyle sınırlı değil. Sığmayan etkinlikleri widget içinde yukarı kaydırarak gör; uzun başlıklar alt satıra devam eder.",
-        listOf("Widget içinde" to "Uygulamayı açmadan kaydır", "Haftaya dön" to "Tarih başlığına veya geri düğmesine dokun"), Color(0xFFC2AFE9))
+    UpdatePage("TAKVİM RENKLERİ", "Planına\nrenk kat.",
+        "Etkinlik eklerken veya düzenlerken Etkinlik rengi bölümünden kendi rengini seç. Kullandığın renkleri başka planlarda tekrar seçebilirsin.",
+        listOf("Renk seç" to "Hazır renkler, renk seçici ve HEX kodu", "Hatırlatma önceliği" to "Alarm düzenini ayrı belirle"), updateLime),
+    UpdatePage("WIDGET GÖRÜNÜMÜ", "Daha net.",
+        "Widget’larda tarihler ve etkinlik renkleri daha belirgin. Haftalık ve aylık takvimde gezinmek için okların daha geniş alanına dokunabilirsin.",
+        listOf("Tarih ve saat" to "Daha koyu ve okunur", "Önceki ve sonraki" to "Daha kolay dokunulan oklar"), Color(0xFFC2AFE9))
 )
 
 /** The caller decides when this release guide is shown and persists completion. */

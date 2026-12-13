@@ -48,6 +48,15 @@ class ReminderPolicyTest {
         assertNull(status.alarm)
     }
 
+    @Test fun changingOnlyTheDisplayColorKeepsAnAcknowledgedReminderQuiet() {
+        val plan = event(lead = 20 * 60_000L).copy(priority = EventPriority.RED)
+        val key = ReminderPolicy.occurrenceKey(plan, plan.startEpochMillis)
+        val recolored = plan.copy(colorArgb = 0xFF3598DB.toInt())
+        val status = ReminderPolicy.status(listOf(recolored), setOf(key), now)
+        assertTrue(status.acknowledged)
+        assertNull(status.alarm)
+    }
+
     @Test fun acknowledgingNearestDoesNotPromoteAnotherUnacknowledgedPlan() {
         val first = event("first", 10 * 60_000L)
         val next = event("next", 20 * 60_000L)

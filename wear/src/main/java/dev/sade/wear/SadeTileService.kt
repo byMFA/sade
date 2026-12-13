@@ -180,7 +180,7 @@ class SadeTileService : TileService() {
             .addContent(LayoutElementBuilders.Spacer.Builder().setWidth(dp(4f)).build())
             .addContent(LayoutElementBuilders.Box.Builder().setWidth(expand()).setHeight(expand())
                 .setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
-                .addContent(label(event.title, 10.5f, WatchPriorityColors.accent(event.priority), 1, start = true)).build()).build()
+                .addContent(label(event.title, 10.5f, WatchPriorityColors.eventAccent(event, INK), 1, start = true)).build()).build()
     }
 
     private fun pageButton(symbol: String, target: Int, day: LocalDate, enabled: Boolean): LayoutElementBuilders.Box {
