@@ -39,7 +39,7 @@ object ReminderPolicy {
             ?: return ReminderStatus(null, null, false, null, null, null)
         val key = occurrenceKey(nearest)
         val acknowledged = key in acknowledgedKeys
-        val profile = ReminderProfiles.profile(nearest.event.priority, profiles)
+        val profile = ReminderProfiles.profile(nearest.event.priority, profiles, nearest.event.colorArgb)
         val urgent = nearest.takeIf { !acknowledged && nowEpochMillis >= ProfileReminderPolicy.urgentEpoch(it.startEpochMillis, profile) }
         val alarm = nearest.takeIf { !acknowledged && ProfileReminderPolicy.alarmWindowAt(it.startEpochMillis, it.endEpochMillis, profile, nowEpochMillis) != null }
         val boundary = if (acknowledged) nearest.endEpochMillis.takeIf { it > nowEpochMillis }

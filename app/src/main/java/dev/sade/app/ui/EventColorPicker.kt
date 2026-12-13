@@ -62,6 +62,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import dev.sade.core.ReminderProfiles
 import java.util.Locale
 
 private val eventColorPresets = listOf(
@@ -73,8 +74,8 @@ private val hexColor = Regex("[0-9A-F]{6}")
 private fun Int.toHex() = (this and 0xFFFFFF).toString(16).uppercase(Locale.ROOT).padStart(6, '0')
 
 @Composable
-internal fun EventColorPicker(colorArgb: Int?, savedColors: List<Int>, onColorChanged: (Int?) -> Unit) {
-    var open by rememberSaveable { mutableStateOf(false) }
+internal fun EventColorPicker(colorArgb: Int?, savedColors: List<Int>, initiallyOpen: Boolean = false, onColorChanged: (Int?) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(initiallyOpen) }
     val colors = MaterialTheme.colorScheme
     OutlinedButton(
         onClick = { open = true },
@@ -93,7 +94,7 @@ internal fun EventColorPicker(colorArgb: Int?, savedColors: List<Int>, onColorCh
                     .border(BorderStroke(1.dp, colors.outlineVariant), CircleShape))
             }
             Text("Etkinlik rengi", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-            Text(colorArgb?.let { "#${it.toHex()}" } ?: "Otomatik", style = MaterialTheme.typography.labelMedium,
+            Text(colorArgb?.let { "#${it.toHex()}" } ?: "Varsayılan", style = MaterialTheme.typography.labelMedium,
                 color = colors.onSurfaceVariant)
         }
     }
@@ -106,14 +107,17 @@ internal fun EventColorPicker(colorArgb: Int?, savedColors: List<Int>, onColorCh
 @Composable
 private fun EventColorDialog(colorArgb: Int?, savedColors: List<Int>, onDismiss: () -> Unit, onApply: (Int?) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val initial = remember(colorArgb) { colorArgb ?: eventColorPresets.first() }
+    val canAdd = savedColors.size < ReminderProfiles.MAX_COLORS
+    val initial = colorArgb ?: savedColors.firstOrNull() ?: eventColorPresets.first()
     val initialHsv = remember(initial) { FloatArray(3).also { AndroidColor.colorToHSV(initial, it) } }
     var hue by rememberSaveable(initial) { mutableFloatStateOf(initialHsv[0]) }
     var saturation by rememberSaveable(initial) { mutableFloatStateOf(initialHsv[1]) }
     var value by rememberSaveable(initial) { mutableFloatStateOf(initialHsv[2]) }
     var hex by rememberSaveable(initial) { mutableStateOf(initial.toHex()) }
     val parsed = hex.takeIf(hexColor::matches)?.toInt(16)?.or(0xFF000000.toInt())
-    val swatches = remember(savedColors) { (savedColors + eventColorPresets).distinct() }
+    val swatches = remember(savedColors, colorArgb) {
+        (savedColors + listOfNotNull(colorArgb) + if (canAdd) eventColorPresets else emptyList()).distinct()
+    }
 
     fun changeHsv(newHue: Float, newSaturation: Float, newValue: Float) {
         hue = newHue
@@ -136,6 +140,7 @@ private fun EventColorDialog(colorArgb: Int?, savedColors: List<Int>, onDismiss:
         title = { Text("Etkinlik rengi", style = MaterialTheme.typography.headlineSmall) },
         text = {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Kayıtlı renkler ${savedColors.size}/${ReminderProfiles.MAX_COLORS}", style = MaterialTheme.typography.labelMedium)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(1.dp)) {
                     items(swatches, key = { it }) { argb ->
                         val swatch = Color(argb)
@@ -153,8 +158,10 @@ private fun EventColorDialog(colorArgb: Int?, savedColors: List<Int>, onDismiss:
                         }
                     }
                 }
-                SaturationValueField(hue, saturation, value) { x, y -> changeHsv(hue, x, 1f - y) }
-                HueField(hue) { changeHsv(it, saturation, value) }
+                if (canAdd) {
+                    SaturationValueField(hue, saturation, value) { x, y -> changeHsv(hue, x, 1f - y) }
+                    HueField(hue) { changeHsv(it, saturation, value) }
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(40.dp).background(Color(parsed ?: AndroidColor.HSVToColor(floatArrayOf(hue, saturation, value))),
                         RoundedCornerShape(10.dp)).border(1.dp, colors.outlineVariant, RoundedCornerShape(10.dp)))
@@ -170,15 +177,20 @@ private fun EventColorDialog(colorArgb: Int?, savedColors: List<Int>, onDismiss:
                         modifier = Modifier.weight(1f),
                         label = { Text("Renk kodu") },
                         prefix = { Text("#") },
+                        readOnly = !canAdd,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false),
                         isError = hex.any { it !in '0'..'9' && it !in 'A'..'F' },
                         singleLine = true,
                     )
                 }
-                if (colorArgb != null) TextButton(onClick = { onApply(null) }) { Text("Otomatik renge dön") }
+                TextButton(onClick = { onApply(null) }) { Text("Varsayılanı kullan") }
             }
         },
-        confirmButton = { TextButton(onClick = { parsed?.let(onApply) }, enabled = parsed != null) { Text("Seç") } },
+        confirmButton = {
+            TextButton(onClick = { parsed?.let(onApply) }, enabled = parsed != null && (canAdd || parsed == colorArgb || parsed in savedColors)) {
+                Text("Seç")
+            }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Vazgeç") } },
     )
 }

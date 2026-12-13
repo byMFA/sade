@@ -156,6 +156,57 @@ class ReminderProfilesTest {
         }
     }
 
+    @Test fun differentPlanColorsUseIndependentTimingOnPhoneAndWatch() {
+        val blue = 0xFF2666B0.toInt()
+        val green = 0xFF208455.toInt()
+        val profiles = listOf(
+            ReminderProfile(EventPriority.DEFAULT, listOf(alarm(lead = 30)), colorArgb = blue),
+            ReminderProfile(EventPriority.DEFAULT, listOf(alarm(lead = 5)), colorArgb = green)
+        )
+        val now = start - 12 * minute
+        for ((color, alarmExpected) in listOf(blue to true, green to false)) {
+            val event = CalendarEvent("colored-plan", "Plan", start, colorArgb = color)
+            val snapshot = CompanionReminderPolicy.project(listOf(event), emptySet(), "phone", 1, now, profiles = profiles)
+            assertEquals(color, snapshot.occurrences.single().colorArgb)
+            val phone = ReminderPolicy.status(listOf(event), emptySet(), now, profiles)
+            val watch = CompanionReminderPolicy.status(snapshot, nowEpochMillis = now)
+            assertEquals(alarmExpected, phone.alarm != null)
+            assertEquals(alarmExpected, watch.alarm != null)
+            assertEquals(phone.nextBoundaryEpochMillis, watch.nextBoundaryEpochMillis)
+        }
+    }
+
+    @Test fun legacyRulesAreInheritedOnlyByTheirFormerPriorityOrExactSwatch() {
+        val historical = ReminderProfile(EventPriority.RED, listOf(alarm(lead = 8)))
+        val red = 0xFFBD433D.toInt()
+        val blue = 0xFF2666B0.toInt()
+        val profiles = listOf(historical)
+        assertEquals(historical, ReminderProfiles.profile(EventPriority.RED, profiles))
+        assertEquals(historical, ReminderProfiles.profile(EventPriority.DEFAULT, profiles, red))
+        assertEquals(historical, ReminderProfiles.profile(EventPriority.RED, profiles, blue))
+        assertEquals(ReminderProfiles.default(EventPriority.DEFAULT), ReminderProfiles.profile(EventPriority.DEFAULT, profiles, blue))
+
+        val recoloredRule = ReminderProfile(EventPriority.DEFAULT, listOf(alarm(lead = 12)), colorArgb = red)
+        val edited = profiles + recoloredRule
+        assertEquals(recoloredRule, ReminderProfiles.profile(EventPriority.DEFAULT, edited, red))
+        assertEquals(recoloredRule, ReminderProfiles.profile(EventPriority.RED, edited))
+        assertEquals(historical, ReminderProfiles.profile(EventPriority.RED, edited, blue))
+    }
+
+    @Test fun normalizedSnapshotsKeepTenOpaqueDistinctColorsAndAllLegacyRules() {
+        val historical = ReminderProfile(EventPriority.YELLOW, listOf(alarm(lead = 4)))
+        val colors = (0 until 12).map { 0xFF330100.toInt() + it }
+        val updatedFirst = ReminderProfile(EventPriority.DEFAULT, listOf(alarm(lead = 42)), colorArgb = colors.first())
+        val profiles = listOf(historical, ReminderProfiles.default(EventPriority.DEFAULT, colorArgb = 0x00330100)) +
+            colors.map { ReminderProfiles.default(EventPriority.DEFAULT, colorArgb = it) } + updatedFirst
+
+        val normalized = ReminderProfiles.normalized(profiles)
+        assertEquals(EventPriority.entries.size, normalized.count { it.colorArgb == null })
+        assertEquals(colors.take(10), normalized.mapNotNull { it.colorArgb })
+        assertEquals(historical, ReminderProfiles.profile(EventPriority.YELLOW, normalized))
+        assertEquals(updatedFirst, ReminderProfiles.profile(EventPriority.DEFAULT, normalized, colors.first()))
+    }
+
     @Test fun acknowledgedHighFrequencyProfileSleepsUntilNearestEndsOnBothDevices() {
         val first = CalendarEvent("first", "First", start, priority = EventPriority.RED)
         val later = first.copy(id = "later", startEpochMillis = start + minute)

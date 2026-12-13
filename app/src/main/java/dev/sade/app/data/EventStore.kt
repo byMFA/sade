@@ -3,6 +3,7 @@ package dev.sade.app.data
 import android.content.Context
 import dev.sade.core.CalendarEvent
 import dev.sade.core.EventPriority
+import dev.sade.core.ReminderProfiles
 import dev.sade.app.reminders.ReminderScheduler
 import dev.sade.app.widget.SadeWidgetProvider
 import dev.sade.app.widget.CalendarWidgets
@@ -33,8 +34,15 @@ class EventStore(context: Context) {
 
     fun find(id: String): CalendarEvent? = all().find { it.id == id }
 
-    fun savedColors(): List<Int> = synchronized(lock) {
-        preferences.getStringSet("event_palette", emptySet()).orEmpty().mapNotNull(String::toIntOrNull)
+    fun savedColors(): List<Int> = synchronized(lock) { readPalette() }
+
+    private fun readPalette(events: List<CalendarEvent>? = null): List<Int> {
+        val stored = preferences.getString("event_palette_v2", null)
+        val candidates = stored?.split(',')?.mapNotNull(String::toIntOrNull) ?: (
+            (events ?: localAll()).mapNotNull { it.colorArgb ?: ReminderProfiles.legacyColor(it.priority) } +
+                preferences.getStringSet("event_palette", emptySet()).orEmpty().mapNotNull(String::toIntOrNull).sorted()
+            )
+        return candidates.filter { it ushr 24 == 255 }.distinct().take(ReminderProfiles.MAX_COLORS)
     }
 
     /** Serializes reminder delivery with edits/deletion of the same saved series. */
@@ -53,7 +61,13 @@ class EventStore(context: Context) {
         require(event.durationMinutes in 1..10080) { "Etkinlik süresi geçersiz." }
         require(valid(event)) { "Etkinlik verisi geçersiz." }
         synchronized(lock) {
-            save(localAll().filterNot { it.id == event.id } + event)
+            val current = localAll()
+            val colors = readPalette(current)
+            val color = event.colorArgb
+            if (color != null && color !in colors && current.find { it.id == event.id }?.colorArgb != color) {
+                require(colors.size < ReminderProfiles.MAX_COLORS) { "10 renk doldu. Kayıtlı renklerden birini seç." }
+            }
+            save(current.filterNot { it.id == event.id } + event, colors)
         }
         refreshReminder(event.id)
         refreshSurfaces()
@@ -111,11 +125,12 @@ class EventStore(context: Context) {
         return added
     }
 
-    private fun save(events: List<CalendarEvent>) {
+    private fun save(events: List<CalendarEvent>, existingColors: List<Int> = readPalette()) {
         val json = JSONArray().apply { events.sortedBy { it.startEpochMillis }.forEach { put(toJson(it)) } }
-        val palette = preferences.getStringSet("event_palette", emptySet()).orEmpty() +
-            events.mapNotNull { it.colorArgb?.toString() }
-        if (!preferences.edit().putString("events", json.toString()).putStringSet("event_palette", palette).commit()) {
+        val palette = (existingColors + events.mapNotNull { it.colorArgb ?: ReminderProfiles.legacyColor(it.priority) })
+            .distinct().take(ReminderProfiles.MAX_COLORS)
+        if (!preferences.edit().putString("events", json.toString())
+                .putString("event_palette_v2", palette.joinToString(",")).commit()) {
             throw IOException("Etkinlik kaydedilemedi. Lütfen yeniden dene.")
         }
         revision.value += 1

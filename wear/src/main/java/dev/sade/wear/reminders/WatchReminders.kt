@@ -39,11 +39,13 @@ import dev.sade.wear.WatchDataService
 import dev.sade.wear.WatchPriorityColors
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.InputStream
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.UUID
+import java.util.concurrent.Executors
 
 /** The key is authored by the phone before event IDs/notes are trimmed for the watch. */
 data class WatchReminderStatus(
@@ -61,7 +63,10 @@ object WatchReminders {
     private const val CHANNEL = "sade_watch_reminders_v1"
     private const val ALARM_CHANNEL = "sade_watch_alarm_v2"
     private const val FALLBACK_CHANNEL = "sade_watch_alarm_fallback_v1"
+    private const val COLOR_PROFILE_BYTES = 200_000
+    private const val SNAPSHOT_LIMIT = 110_000 + COLOR_PROFILE_BYTES
     private val lock = Any()
+    private val colorProfileWorker = Executors.newSingleThreadExecutor()
     private val format = DateTimeFormatter.ofPattern("d MMMM · HH.mm", Locale.forLanguageTag("tr-TR"))
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences("sade_watch_reminders_v1", Context.MODE_PRIVATE)
 
@@ -69,7 +74,7 @@ object WatchReminders {
         prefs(context).getString("snapshot", null)?.let { runCatching { decode(it) }.getOrNull() }
 
     private fun decode(raw: String): CompanionReminderSnapshot {
-        require(raw.length <= 110_000)
+        require(raw.length <= SNAPSHOT_LIMIT)
         val data = JSONObject(raw)
         val version = data.getInt("version")
         require(version in 1..2)
@@ -80,7 +85,10 @@ object WatchReminders {
         val items = (0 until array.length()).map { index ->
             val item = array.getJSONObject(index)
             CompanionReminderOccurrence(item.getString("key"), item.getString("title"),
-                item.getLong("startEpochMillis"), item.getInt("durationMinutes"), EventPriority.fromName(item.optString("priority"))).also { require(CompanionReminderPolicy.valid(it)) }
+                item.getLong("startEpochMillis"), item.getInt("durationMinutes"),
+                EventPriority.fromName(item.optString("priority")), item.optionalColor()).also {
+                require(CompanionReminderPolicy.valid(it))
+            }
         }
         require(items.map { it.key }.distinct().size == items.size)
         val valid = items.mapTo(hashSetOf()) { it.key }
@@ -88,17 +96,42 @@ object WatchReminders {
         require(ack.length() <= 100)
         val profileArray = data.optJSONArray("profiles") ?: JSONArray()
         require(profileArray.length() <= EventPriority.entries.size)
-        val profiles = (0 until profileArray.length()).map { index ->
-            val rawProfile = profileArray.getJSONObject(index)
-            val rules = rawProfile.optJSONArray("rules") ?: JSONArray()
-            require(rules.length() <= ReminderProfiles.MAX_RULES)
-            ReminderProfiles.normalize(ReminderProfile(EventPriority.fromName(rawProfile.optString("priority")),
-                (0 until rules.length()).map { n -> val rule = rules.getJSONObject(n)
-                    ReminderRule(rule.getString("id"), ReminderKind.valueOf(rule.getString("kind")), rule.getInt("minutesBefore"), rule.optInt("repeatMinutes", 0))
-                }, rawProfile.optInt("urgentBeforeMinutes", 60)))
+        val colorProfiles = data.optJSONArray("colorProfiles") ?: JSONArray()
+        require(colorProfiles.length() <= ReminderProfiles.MAX_COLORS)
+        val profiles = buildList {
+            for (index in 0 until profileArray.length()) add(decodeProfile(profileArray.getJSONObject(index), null))
+            for (index in 0 until colorProfiles.length()) {
+                val profile = colorProfiles.getJSONObject(index)
+                add(decodeProfile(profile, requireNotNull(profile.optionalColor())))
+            }
         }
         return CompanionReminderSnapshot(source, data.getLong("revision"), data.getLong("updatedAt"), items,
             (0 until ack.length()).map { ack.getString(it) }.filterTo(hashSetOf()) { it in valid }, ReminderProfiles.normalized(profiles))
+    }
+
+    private fun decodeProfile(data: JSONObject, color: Int?): ReminderProfile {
+        val rules = data.optJSONArray("rules") ?: JSONArray()
+        require(rules.length() <= ReminderProfiles.MAX_RULES)
+        return ReminderProfile(EventPriority.fromName(data.optString("priority")), (0 until rules.length()).map { index ->
+            val rule = rules.getJSONObject(index)
+            ReminderRule(rule.getString("id"), ReminderKind.valueOf(rule.getString("kind")), rule.getInt("minutesBefore"),
+                rule.optInt("repeatMinutes", 0))
+        }, data.optInt("urgentBeforeMinutes", 60), color)
+    }
+
+    private fun JSONObject.optionalColor(): Int? = optLong("colorArgb", 0)
+        .takeIf { it in 0xFF000000.toInt().toLong()..-1L }?.toInt()
+
+    private fun readColors(input: InputStream): JSONArray = input.use { stream ->
+        val bytes = ByteArray(COLOR_PROFILE_BYTES + 1)
+        var size = 0
+        while (size < bytes.size) {
+            val count = stream.read(bytes, size, bytes.size - size)
+            if (count <= 0) break
+            size += count
+        }
+        require(size <= COLOR_PROFILE_BYTES)
+        JSONArray(String(bytes, 0, size, Charsets.UTF_8))
     }
 
     private fun pending(context: Context) = runCatching { JSONObject(prefs(context).getString("pending", "{}") ?: "{}") }.getOrDefault(JSONObject())
@@ -122,7 +155,7 @@ object WatchReminders {
         val current = snapshot(context) ?: return@synchronized false
         val state = status(context, nowEpochMillis)
         val item = state.nearest ?: return@synchronized false
-        val profile = ReminderProfiles.profile(item.priority, current.profiles)
+        val profile = ReminderProfiles.profile(item.priority, current.profiles, item.colorArgb)
         val lead = maxOf(profile.urgentBeforeMinutes, profile.rules.maxOfOrNull { it.minutesBefore } ?: 0)
         !state.acknowledged && nowEpochMillis >= item.startEpochMillis - lead.toLong() * 60_000L
     }
@@ -170,28 +203,20 @@ object WatchReminders {
         val data = runCatching { DataMapItem.fromDataItem(item).dataMap }.getOrNull() ?: return false
         if (path == "/sade/reminders") {
             val raw = data.getString("snapshot") ?: return false
-            val incoming = runCatching { decode(raw) }.getOrNull() ?: return false
-            synchronized(lock) {
-                val p = prefs(context)
-                val previous = snapshot(context)
-                val retired = p.getStringSet("retired_sources", emptySet()).orEmpty().toMutableSet()
-                if (incoming.sourceId in retired || previous?.sourceId == incoming.sourceId && incoming.revision <= previous.revision) return false
-                val newSource = previous != null && previous.sourceId != incoming.sourceId
-                if (newSource && incoming.updatedAt < previous!!.updatedAt) return false
-                val requests = if (newSource) JSONObject() else pending(context)
-                val valid = incoming.occurrences.mapTo(hashSetOf()) { it.key }
-                requests.keys().asSequence().toList().forEach { id -> if (requests.getJSONObject(id).optString("occurrenceKey") !in valid) requests.remove(id) }
-                val confirmed = if (newSource) emptySet() else p.getStringSet("confirmed", emptySet()).orEmpty().intersect(valid)
-                val delivered = if (newSource) emptySet() else p.getStringSet("delivered", emptySet()).orEmpty().filterTo(hashSetOf()) { it.substringBefore('|') in valid }
-                val posted = p.getStringSet("posted", emptySet()).orEmpty()
-                (posted - valid + incoming.acknowledgedKeys).forEach { cancelNotifications(context, it) }
-                if (newSource) { previous?.let { retired.add(it.sourceId) }; posted.forEach { cancelNotifications(context, it) } }
-                check(p.edit().putString("snapshot", raw).putString("pending", requests.toString())
-                    .putStringSet("confirmed", confirmed).putStringSet("delivered", delivered)
-                    .putStringSet("posted", if (newSource) emptySet() else posted.intersect(valid) - incoming.acknowledgedKeys)
-                    .putStringSet("retired_sources", retired.toList().takeLast(8).toSet()).commit())
+            val profileAsset = data.getAsset("colorProfilesAsset")
+            if (profileAsset == null) return consumeSnapshot(context, raw)
+            val app = context.applicationContext
+            // Loading an overflow asset must not block the tile or activity listener.
+            val load = runCatching { Wearable.getDataClient(app).getFdForAsset(profileAsset) }
+                .getOrElse { return consumeSnapshot(context, raw) }
+            load.addOnCompleteListener(colorProfileWorker) { result ->
+                val expanded = runCatching {
+                    val profiles = readColors(result.result.inputStream)
+                    JSONObject(raw).put("colorProfiles", profiles).toString()
+                }.getOrDefault(raw)
+                consumeSnapshot(app, expanded)
             }
-            retryAcknowledgements(context)
+            return false
         } else {
             val id = path.removePrefix("/sade/awareness-result/")
             if (!id.matches(Regex("[a-zA-Z0-9-]{1,80}"))) return false
@@ -220,6 +245,33 @@ object WatchReminders {
         return true
     }
 
+    private fun consumeSnapshot(context: Context, raw: String): Boolean {
+        val incoming = runCatching { decode(raw) }.getOrNull() ?: return false
+        synchronized(lock) {
+            val p = prefs(context)
+            val previous = snapshot(context)
+            val retired = p.getStringSet("retired_sources", emptySet()).orEmpty().toMutableSet()
+            if (incoming.sourceId in retired || previous?.sourceId == incoming.sourceId && incoming.revision <= previous.revision) return false
+            val newSource = previous != null && previous.sourceId != incoming.sourceId
+            if (newSource && incoming.updatedAt < previous!!.updatedAt) return false
+            val requests = if (newSource) JSONObject() else pending(context)
+            val valid = incoming.occurrences.mapTo(hashSetOf()) { it.key }
+            requests.keys().asSequence().toList().forEach { id -> if (requests.getJSONObject(id).optString("occurrenceKey") !in valid) requests.remove(id) }
+            val confirmed = if (newSource) emptySet() else p.getStringSet("confirmed", emptySet()).orEmpty().intersect(valid)
+            val delivered = if (newSource) emptySet() else p.getStringSet("delivered", emptySet()).orEmpty().filterTo(hashSetOf()) { it.substringBefore('|') in valid }
+            val posted = p.getStringSet("posted", emptySet()).orEmpty()
+            (posted - valid + incoming.acknowledgedKeys).forEach { cancelNotifications(context, it) }
+            if (newSource) { previous?.let { retired.add(it.sourceId) }; posted.forEach { cancelNotifications(context, it) } }
+            check(p.edit().putString("snapshot", raw).putString("pending", requests.toString())
+                .putStringSet("confirmed", confirmed).putStringSet("delivered", delivered)
+                .putStringSet("posted", if (newSource) emptySet() else posted.intersect(valid) - incoming.acknowledgedKeys)
+                .putStringSet("retired_sources", retired.toList().takeLast(8).toSet()).commit())
+        }
+        retryAcknowledgements(context)
+        reschedule(context)
+        return true
+    }
+
     fun canScheduleExactAlarms(context: Context) = Build.VERSION.SDK_INT < 31 || context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
     fun exactAlarmSettingsIntent(context: Context) = if (Build.VERSION.SDK_INT >= 31)
         Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}"))
@@ -242,12 +294,12 @@ object WatchReminders {
             val valid = items.mapTo(hashSetOf()) { it.key }
             (posted - valid).forEach { cancelNotifications(context, it) }
             posted.retainAll(valid)
-            val rulePrefixes = items.associate { item -> item.key to ReminderProfiles.profile(item.priority, current?.profiles.orEmpty()).rules
+            val rulePrefixes = items.associate { item -> item.key to ReminderProfiles.profile(item.priority, current?.profiles.orEmpty(), item.colorArgb).rules
                 .filter { it.kind == ReminderKind.NOTIFICATION }.mapTo(hashSetOf()) { "${it.id}:${it.kind.name}:${it.minutesBefore}:${it.repeatMinutes}" } }
             delivered.removeAll { marker -> marker.substringAfter('|').substringBeforeLast(':') !in rulePrefixes[marker.substringBefore('|')].orEmpty() }
             val acknowledgedKeys = current?.let { it.acknowledgedKeys + optimistic(context, it) }.orEmpty()
             if (deliver) items.forEach { item ->
-                val profile = ReminderProfiles.profile(item.priority, current?.profiles.orEmpty())
+                val profile = ReminderProfiles.profile(item.priority, current?.profiles.orEmpty(), item.colorArgb)
                 if (item.key in acknowledgedKeys) { cancelNotifications(context, item.key); posted.remove(item.key); return@forEach }
                 val moments = ProfileReminderPolicy.notificationMomentsAt(item.startEpochMillis, profile, now)
                 val newMoments = moments.filter { "${item.key}|${it.token}" !in delivered }
@@ -277,7 +329,7 @@ object WatchReminders {
             if (items.isNotEmpty()) {
                 val nextNotifications = items.filter { it.key !in acknowledgedKeys }.mapNotNull { item ->
                     ProfileReminderPolicy.nextNotificationEpoch(item.startEpochMillis,
-                        ReminderProfiles.profile(item.priority, current?.profiles.orEmpty()), now)
+                        ReminderProfiles.profile(item.priority, current?.profiles.orEmpty(), item.colorArgb), now)
                 }
                 val next = (nextNotifications + listOfNotNull(state.nextBoundaryEpochMillis)).filter { it > now }.minOrNull()
                 val first = if (!deliver) now + 500L else next
@@ -314,7 +366,7 @@ object WatchReminders {
             setAudible(context, now + 600L)
             return
         }
-        val profile = ReminderProfiles.profile(item.priority, current?.profiles.orEmpty())
+        val profile = ReminderProfiles.profile(item.priority, current?.profiles.orEmpty(), item.colorArgb)
         ProfileReminderPolicy.nextAlarmEpoch(item.startEpochMillis, item.endEpochMillis, profile, now)?.let { setAudible(context, it) }
     }
     internal fun cancelAudibleClock(context: Context) {
@@ -368,7 +420,7 @@ object WatchReminders {
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false
         val notification = Notification.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_sade).setContentTitle(item.title)
             .setContentText("${item.startEpochMillis.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).format(format) }} · ${remainingLabel(item)}")
-            .setContentIntent(open(context)).setColor(WatchPriorityColors.accent(item.priority)).setCategory(Notification.CATEGORY_REMINDER).setOnlyAlertOnce(silent)
+            .setContentIntent(open(context)).setColor(item.colorArgb ?: WatchPriorityColors.accent(item.priority)).setCategory(Notification.CATEGORY_REMINDER).setOnlyAlertOnce(silent)
             .setVisibility(Notification.VISIBILITY_PRIVATE).setLocalOnly(true)
         if (canAck) notification.addAction(Notification.Action.Builder(null, "Farkındayım", acknowledgementIntent(context, item.key)).build())
         return runCatching { context.getSystemService(NotificationManager::class.java).notify(item.key, 0, notification.build()); true }.getOrDefault(false)

@@ -10,8 +10,8 @@ android {
         applicationId = "dev.sade.app"
         minSdk = 30
         targetSdk = 35
-        versionCode = 21
-        versionName = "0.9.5"
+        versionCode = 22
+        versionName = "0.9.6"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

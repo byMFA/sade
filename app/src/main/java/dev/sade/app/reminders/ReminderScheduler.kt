@@ -187,7 +187,7 @@ object ReminderScheduler {
             instances.forEach { occurrence ->
                 val key = ReminderPolicy.occurrenceKey(occurrence)
                 if (key in state.acknowledged) return@forEach
-                val profile = profileFor(occurrence.event.priority, profiles)
+                val profile = profileFor(occurrence.event, profiles)
                 val moments = ProfileReminderPolicy.notificationMomentsAt(occurrence.startEpochMillis, profile, now)
                 val latest = moments.maxByOrNull { it.dueEpochMillis } ?: return@forEach
                 moments.filter { legacyDelivered(state, key, profile, it) }.forEach { rememberDelivered(state, key, it) }
@@ -239,8 +239,8 @@ object ReminderScheduler {
         EventAlarmService.stop(context)
     }
 
-    private fun profileFor(priority: EventPriority, profiles: List<ReminderProfile>) =
-        profiles.firstOrNull { it.priority == priority } ?: ReminderProfiles.default(priority)
+    private fun profileFor(event: CalendarEvent, profiles: List<ReminderProfile>) =
+        ReminderProfiles.profile(event.priority, profiles, event.colorArgb)
 
     private fun receipt(key: String, moment: ReminderMoment) = "$key|${moment.rule.id}|${moment.token}"
 
@@ -260,15 +260,15 @@ object ReminderScheduler {
     private fun prune(context: Context, state: State, instances: List<EventOccurrence>, profiles: List<ReminderProfile>) {
         val byKey = instances.associateBy(ReminderPolicy::occurrenceKey)
         val valid = byKey.keys
-        val ruleIds = profiles.associate { profile -> profile.priority to profile.rules.mapTo(hashSetOf()) { it.id } }
+        val rulesByKey = byKey.mapValues { (_, occurrence) -> profileFor(occurrence.event, profiles).rules }
         val manager = context.getSystemService(NotificationManager::class.java)
         (state.posted - valid).forEach { manager.cancel(it, 0); manager.cancel(it, 1) }
         state.acknowledged.retainAll(valid)
         state.delivered.removeAll { marker ->
             val pieces = marker.split('|', limit = 3)
-            val occurrence = byKey[pieces[0]] ?: return@removeAll true
+            val rules = rulesByKey[pieces[0]] ?: return@removeAll true
             if (pieces.size == 2) pieces[1] !in setOf("THREE_HOURS", "ONE_HOUR")
-            else pieces.size != 3 || pieces[1] !in ruleIds[occurrence.event.priority].orEmpty()
+            else pieces.size != 3 || rules.none { it.id == pieces[1] }
         }
         state.posted.retainAll(valid)
         // Removing every notification rule must also remove its previously posted surface.
@@ -277,7 +277,7 @@ object ReminderScheduler {
             if (key in state.acknowledged) {
                 manager.cancel(key, 0); manager.cancel(key, 1)
                 state.posted.remove(key)
-            } else if (profileFor(occurrence.event.priority, profiles).rules.none { it.kind == ReminderKind.NOTIFICATION }) {
+            } else if (rulesByKey[key].orEmpty().none { it.kind == ReminderKind.NOTIFICATION }) {
                 manager.cancel(key, 0)
             }
         }
@@ -293,7 +293,7 @@ object ReminderScheduler {
         instances.forEach { occurrence ->
             val key = ReminderPolicy.occurrenceKey(occurrence)
             if (key !in state.acknowledged) ProfileReminderPolicy.nextNotificationEpoch(occurrence.startEpochMillis,
-                profileFor(occurrence.event.priority, profiles), now)?.let(future::add)
+                profileFor(occurrence.event, profiles), now)?.let(future::add)
             occurrence.endEpochMillis.takeIf { it > now }?.let(future::add)
         }
         // A process/service kill must not permanently silence an unacknowledged alarm.
@@ -329,7 +329,7 @@ object ReminderScheduler {
             cancelAudibleClock(context)
             return
         }
-        val profile = profileFor(nearest.event.priority, profiles)
+        val profile = profileFor(nearest.event, profiles)
         val nextStart = ProfileReminderPolicy.nextAlarmEpoch(nearest.startEpochMillis, nearest.endEpochMillis, profile, now)
         val pendingRetry = if (current.alarm != null && EventAlarmService.activeOccurrenceKey != key) {
             // Do not turn an already-expired short pulse into a retry at a later time.
@@ -452,7 +452,7 @@ object ReminderScheduler {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
         return Notification.Builder(context, channel).setSmallIcon(R.drawable.widget_reminder_icon)
-            .setColor(when (occurrence.event.priority) {
+            .setColor(occurrence.event.colorArgb ?: when (occurrence.event.priority) {
                 EventPriority.RED -> 0xFFBE493E.toInt(); EventPriority.ORANGE -> 0xFFDA8737.toInt()
                 EventPriority.YELLOW -> 0xFFC4A22B.toInt(); EventPriority.DEFAULT -> 0xFF657350.toInt()
             })

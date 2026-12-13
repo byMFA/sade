@@ -10,25 +10,33 @@ import dev.sade.core.ReminderRule
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Four independent durable profiles. Schedule changes take effect on both devices immediately. */
+/** Durable default, legacy and per-color reminder rules. */
 class ReminderPreferences(context: Context) {
     private val app = context.applicationContext
     private val preferences = app.getSharedPreferences("sade_reminder_profiles_v1", Context.MODE_PRIVATE)
 
     fun profiles(): List<ReminderProfile> = synchronized(lock) { read() }
 
-    fun profile(priority: EventPriority): ReminderProfile = profiles().first { it.priority == priority }
+    fun profile(priority: EventPriority, colorArgb: Int? = null): ReminderProfile =
+        ReminderProfiles.profile(priority, profiles(), colorArgb)
 
     /** Invoke on the settings screen's IO coroutine; no scheduler/event lock is held on commit. */
     fun save(profile: ReminderProfile) {
         val normalized = ReminderProfiles.normalize(profile)
         synchronized(lock) {
-            write(read().map { if (it.priority == normalized.priority) normalized else it })
+            val current = read()
+            val replaces: (ReminderProfile) -> Boolean = { existing ->
+                existing.colorArgb == normalized.colorArgb &&
+                    (normalized.colorArgb != null || existing.priority == normalized.priority)
+            }
+            require(normalized.colorArgb == null || current.any(replaces) ||
+                current.count { it.colorArgb != null } < ReminderProfiles.MAX_COLORS) { "10 renk için ayar kaydedilebilir." }
+            write(current.filterNot(replaces) + normalized)
         }
         changed()
     }
 
-    fun reset(priority: EventPriority) = save(ReminderProfiles.default(priority))
+    fun reset(priority: EventPriority, colorArgb: Int? = null) = save(ReminderProfiles.default(priority, colorArgb))
 
     private fun read(): List<ReminderProfile> {
         val raw = preferences.getString("profiles", null) ?: return ReminderProfiles.defaults()
@@ -36,16 +44,12 @@ class ReminderPreferences(context: Context) {
             val root = JSONObject(raw)
             require(root.getInt("version") == 1)
             val values = root.getJSONArray("profiles")
-            require(values.length() <= EventPriority.entries.size)
-            buildMap<EventPriority, ReminderProfile> {
-                for (index in 0 until values.length()) {
-                    runCatching { ReminderProfileJson.decode(values.getJSONObject(index)) }.getOrNull()?.let {
-                        if (!containsKey(it.priority)) put(it.priority, it)
-                    }
-                }
+            require(values.length() <= EventPriority.entries.size + ReminderProfiles.MAX_COLORS)
+            (0 until values.length()).mapNotNull { index ->
+                runCatching { ReminderProfileJson.decode(values.getJSONObject(index)) }.getOrNull()
             }
-        }.getOrDefault(emptyMap())
-        return EventPriority.entries.map { decoded[it] ?: ReminderProfiles.default(it) }
+        }.getOrDefault(emptyList())
+        return ReminderProfiles.normalized(decoded)
     }
 
     private fun write(profiles: List<ReminderProfile>) {
@@ -70,6 +74,7 @@ object ReminderProfileJson {
         .put("priority", profile.priority.name)
         .put("urgentBeforeMinutes", profile.urgentBeforeMinutes)
         .put("rules", JSONArray().apply { profile.rules.forEach { put(encodeRule(it)) } })
+        .apply { profile.colorArgb?.let { put("colorArgb", it) } }
 
     fun encodeRule(rule: ReminderRule): JSONObject = JSONObject().put("id", rule.id)
         .put("kind", rule.kind.name).put("minutesBefore", rule.minutesBefore).put("repeatMinutes", rule.repeatMinutes)
@@ -83,6 +88,7 @@ object ReminderProfileJson {
             ReminderRule(rule.getString("id"), ReminderKind.valueOf(rule.getString("kind")),
                 rule.getInt("minutesBefore"), rule.optInt("repeatMinutes", 0))
         }
-        return ReminderProfiles.normalize(ReminderProfile(priority, rules, value.getInt("urgentBeforeMinutes")))
+        val color = if (value.has("colorArgb")) value.getInt("colorArgb").also { require(it ushr 24 == 255) } else null
+        return ReminderProfiles.normalize(ReminderProfile(priority, rules, value.getInt("urgentBeforeMinutes"), color))
     }
 }

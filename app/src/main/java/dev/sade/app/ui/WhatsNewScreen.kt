@@ -62,12 +62,12 @@ private data class UpdatePage(
 )
 
 private val updatePages = listOf(
-    UpdatePage("TAKVİM RENKLERİ", "Planına\nrenk kat.",
-        "Etkinlik eklerken veya düzenlerken Etkinlik rengi bölümünden kendi rengini seç. Kullandığın renkleri başka planlarda tekrar seçebilirsin.",
-        listOf("Renk seç" to "Hazır renkler, renk seçici ve HEX kodu", "Hatırlatma önceliği" to "Alarm düzenini ayrı belirle"), updateLime),
-    UpdatePage("WIDGET GÖRÜNÜMÜ", "Daha net.",
-        "Widget’larda tarihler ve etkinlik renkleri daha belirgin. Haftalık ve aylık takvimde gezinmek için okların daha geniş alanına dokunabilirsin.",
-        listOf("Tarih ve saat" to "Daha koyu ve okunur", "Önceki ve sonraki" to "Daha kolay dokunulan oklar"), Color(0xFFC2AFE9))
+    UpdatePage("PLAN VE RENK", "Rengini\nseç.",
+        "Yeni planı açınca renk seçici gelir. Planını kaydettiğinde renk de paletine eklenir. Şimdilik 10 renk kaydedebilirsin.",
+        listOf("Plan ekle" to "Hazır ton seç veya kendi rengini oluştur", "Paletin" to "Kaydettiğin renkleri tekrar kullan"), updateLime),
+    UpdatePage("HATIRLATMA AYARLARI", "Her renge\nbir düzen.",
+        "Kaydettiğin renkler Hatırlatma ayarlarında görünür. Her biri için bildirim, alarm ve dikkat kartı zamanını ayrı seçebilirsin.",
+        listOf("Renkli planlar" to "Seçtiğin rengin düzeni", "Varsayılan" to "Renk seçmediğin planların düzeni"), Color(0xFFC2AFE9))
 )
 
 /** The caller decides when this release guide is shown and persists completion. */

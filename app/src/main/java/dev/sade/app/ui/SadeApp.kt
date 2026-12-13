@@ -69,6 +69,7 @@ import dev.sade.app.prayer.EventCommandResolver
 import dev.sade.app.prayer.PrayerRepository
 import dev.sade.core.WeeklyRecurrence
 import dev.sade.core.ReminderPolicy
+import dev.sade.core.ReminderProfiles
 import dev.sade.core.ReminderStatus
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
@@ -83,12 +84,6 @@ private fun LocalDate.label() = format(DateTimeFormatter.ofPattern("d MMMM", tr)
 private fun CalendarEvent.start() = Instant.ofEpochMilli(startEpochMillis).atZone(ZoneId.systemDefault())
 private fun String.firstUpper() = replaceFirstChar { it.titlecase(tr) }
 private val round = RoundedCornerShape(22.dp)
-private fun EventPriority.planLabel() = when (this) {
-    EventPriority.DEFAULT -> "Varsayılan"
-    EventPriority.RED -> "Kırmızı"
-    EventPriority.ORANGE -> "Turuncu"
-    EventPriority.YELLOW -> "Sarı"
-}
 private fun EventPriority.planColor(fallback: Color) = when (this) {
     EventPriority.DEFAULT -> fallback
     EventPriority.RED -> Color(0xFFBD433D)
@@ -119,7 +114,7 @@ fun SadeApp(voiceRequest: Int, eventRequest: String? = null, eventSequence: Int 
     var prayerTab by rememberSaveable { mutableStateOf(false) }
     var prayerPickerSequence by remember { mutableIntStateOf(0) }
     var prayerCity by remember { mutableStateOf(PrayerRepository(context).selectedCity()) }
-    var showChanges by remember { mutableStateOf(prefs.getString("whats_new_version", "") != "0.9.5") }
+    var showChanges by remember { mutableStateOf(prefs.getString("whats_new_version", "") != "0.9.6") }
     var awarenessEnabled by remember { mutableStateOf(ReminderScheduler.isEnabled(context)) }
     var awarenessSaving by remember { mutableStateOf(false) }
     var requestedBoardDay by remember { mutableStateOf<LocalDate?>(null) }
@@ -189,7 +184,11 @@ fun SadeApp(voiceRequest: Int, eventRequest: String? = null, eventSequence: Int 
                     if (!store.undoIfUnchanged(event.id, event, previous)) announce("Plan daha sonra değiştiği için geri alınmadı.")
                 }.onFailure { announce("Geri alınamadı. Tekrar dene.") }
             }
-        } catch (error: Exception) { voiceError = error.message ?: "Kaydedilemedi. Tekrar dene."; announce("Etkinlik kaydedilemedi.") }
+        } catch (error: Exception) {
+            val message = error.message ?: "Etkinlik kaydedilemedi. Tekrar dene."
+            voiceError = message
+            announce(message)
+        }
     }
     fun parseCommand(text: String) {
         command = text
@@ -285,7 +284,7 @@ fun SadeApp(voiceRequest: Int, eventRequest: String? = null, eventSequence: Int 
         val loaded = withContext(Dispatchers.IO) {
             runCatching {
                 val status = ReminderScheduler.status(context)
-                val profile = status.nearest?.event?.priority?.let { ReminderPreferences(context).profile(it) }
+                val profile = status.nearest?.event?.let { ReminderPreferences(context).profile(it.priority, it.colorArgb) }
                 val minutes = profile?.let { maxOf(it.urgentBeforeMinutes, it.rules.maxOfOrNull { rule -> rule.minutesBefore } ?: 0) } ?: 180
                 status to minutes.toLong() * 60_000L
             }.getOrNull()
@@ -340,7 +339,7 @@ fun SadeApp(voiceRequest: Int, eventRequest: String? = null, eventSequence: Int 
     SadeTheme(dark) {
         if (showChanges && !voiceOpen && !editor && reminderStatus != null && reminderStatus?.urgent == null) {
             WhatsNewScreen(onDone = {
-                prefs.edit().putString("whats_new_version", "0.9.5").apply()
+                prefs.edit().putString("whats_new_version", "0.9.6").apply()
                 showChanges = false
             })
             return@SadeTheme
@@ -521,7 +520,7 @@ fun SadeApp(voiceRequest: Int, eventRequest: String? = null, eventSequence: Int 
         if (editor && editing?.let { GoogleCalendarRepository.isExternal(it.id) } == true) {
             GoogleEventSheet(editing!!, onDismiss = { editor = false })
         } else if (editor) {
-            val savedColors = remember(revision) { store.savedColors() }
+            val savedColors = remember(revision) { runCatching { store.savedColors() }.getOrDefault(emptyList()) }
             EventEditor(editing, selectedDay, savedColors, exactDefaultDate = editorFromBoard, onDismiss = { editor = false }, onSave = ::save, onDelete = { event ->
                 runCatching { store.delete(event.id) }.onSuccess {
                     editor = false
@@ -733,7 +732,7 @@ private fun EventEditor(event: CalendarEvent?, defaultDate: LocalDate, savedColo
     var time by remember { mutableStateOf(initialStart.toLocalTime()) }
     var note by remember { mutableStateOf(event?.note ?: "") }
     var weekly by remember { mutableStateOf(event?.repeatWeekly ?: false) }
-    var priority by remember { mutableStateOf(event?.priority ?: EventPriority.DEFAULT) }
+    var priority by rememberSaveable(event?.id) { mutableStateOf(event?.priority ?: EventPriority.DEFAULT) }
     var colorArgb by rememberSaveable(event?.id) { mutableStateOf(event?.colorArgb) }
     var error by remember { mutableStateOf<String?>(null) }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = colors.surface, dragHandle = { SheetHandle() }) {
@@ -743,16 +742,11 @@ private fun EventEditor(event: CalendarEvent?, defaultDate: LocalDate, savedColo
                 if (event != null) IconButton(onClick = { onDelete(event) }) { Icon(Icons.Outlined.DeleteOutline, "Etkinliği sil", tint = colors.error) }
             }
             OutlinedTextField(title, { title = it.take(300); error = null }, label = { Text("Ne yapacaksın?") }, modifier = Modifier.fillMaxWidth(), shape = round, singleLine = true)
-            EventColorPicker(colorArgb, savedColors) { colorArgb = it }
-            Column {
-                Text("Hatırlatma önceliği", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    EventPriority.entries.forEach { option ->
-                        FilterChip(selected = option == priority, onClick = { priority = option },
-                            label = { Text(option.planLabel()) }, leadingIcon = {
-                                Box(Modifier.size(8.dp).background(option.planColor(colors.primary), CircleShape))
-                            })
-                    }
+            val displayedColor = colorArgb ?: ReminderProfiles.legacyColor(priority)
+            EventColorPicker(displayedColor, savedColors, initiallyOpen = event == null) { chosen ->
+                if (chosen != displayedColor) {
+                    priority = EventPriority.DEFAULT
+                    colorArgb = chosen
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -806,7 +800,7 @@ private fun SettingsSheet(dark: Boolean, onDark: (Boolean) -> Unit, awarenessEna
             SettingsAction(Icons.Outlined.FileDownload, "Takvimi yedekle", "Takvimini bir dosyaya kaydet", onExport)
             SettingsAction(Icons.Outlined.FileUpload, "Takvimden al", "Yedek dosyasını planlarınla birleştir", onRestore)
             HorizontalDivider(Modifier.padding(vertical = 8.dp), color = colors.outlineVariant)
-            SettingsAction(Icons.Outlined.Alarm, "Hatırlatma ayarları", "Varsayılan, kırmızı, turuncu ve sarı", onReminderSettings)
+            SettingsAction(Icons.Outlined.Alarm, "Hatırlatma ayarları", "Varsayılan ve kaydettiğin renkler", onReminderSettings)
         }
     }
 }

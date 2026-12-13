@@ -21,6 +21,19 @@ class CompanionProbeActivity : Activity() {
     private fun execute(op: String, raw: String): JSONObject {
         val data = if (raw.isBlank()) JSONObject() else JSONObject(raw)
         when (op) {
+            "color_palette" -> return JSONObject().put("colors", org.json.JSONArray(dev.sade.app.data.EventStore(this).savedColors()))
+            "color_plan" -> {
+                val event = dev.sade.core.CalendarEvent(id = data.getString("id"), title = data.optString("title", "Renk denemesi"),
+                    startEpochMillis = System.currentTimeMillis() + 86_400_000L, colorArgb = data.getInt("colorArgb"))
+                val saved = runCatching { dev.sade.app.data.EventStore(this).upsert(event) }
+                return JSONObject().put("saved", saved.isSuccess).put("message", saved.exceptionOrNull()?.message)
+            }
+            "color_rules" -> {
+                val profiles = dev.sade.app.reminders.ReminderPreferences(this)
+                val color = if (data.has("colorArgb")) data.getInt("colorArgb") else null
+                val profile = profiles.profile(dev.sade.core.EventPriority.DEFAULT, color)
+                return dev.sade.app.reminders.ReminderProfileJson.encode(profile)
+            }
             "calendar_backup" -> return JSONObject().put("events", dev.sade.app.data.EventStore(this).exportJson())
                 .put("enabled", dev.sade.app.reminders.ReminderScheduler.isEnabled(this))
             "calendar_fixture" -> {

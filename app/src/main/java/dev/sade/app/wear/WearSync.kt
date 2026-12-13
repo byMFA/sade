@@ -2,6 +2,7 @@ package dev.sade.app.wear
 
 import android.content.Context
 import android.util.Log
+import com.google.android.gms.wearable.Asset
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
 import dev.sade.app.data.EventStore
@@ -24,6 +25,7 @@ import java.time.ZoneId
 
 /** Bounded DataItems carry both the upcoming cache and today's complete chronological agenda. */
 object WearSync {
+    private const val REMINDER_WIRE_BUDGET = 80_000
     private val reminderWorker = Executors.newSingleThreadExecutor()
     private val reminderPending = AtomicBoolean(false)
     private val identityLock = Any()
@@ -53,8 +55,19 @@ object WearSync {
                 }
                 var snapshot = ReminderScheduler.companionSnapshot(app, source, revision)
                 var encoded = encodeReminderSnapshot(snapshot)
+                // Old watches still read the same four profiles. Keep the optional color array
+                // outside the DataItem payload when all the configured rules would make it too large.
+                val colorProfilesAsset = if (encoded.toByteArray(Charsets.UTF_8).size > REMINDER_WIRE_BUDGET &&
+                    snapshot.profiles.any { it.colorArgb != null }) {
+                    val colorProfiles = JSONArray().apply {
+                        snapshot.profiles.filter { it.colorArgb != null }.forEach { put(ReminderProfileJson.encode(it)) }
+                    }
+                    snapshot = snapshot.copy(profiles = snapshot.profiles.filter { it.colorArgb == null })
+                    encoded = encodeReminderSnapshot(snapshot)
+                    Asset.createFromBytes(colorProfiles.toString().toByteArray(Charsets.UTF_8))
+                } else null
                 // The DataItem budget includes UTF-8 expansion and acknowledged tokens.
-                while (encoded.toByteArray(Charsets.UTF_8).size > 80_000 && snapshot.occurrences.isNotEmpty()) {
+                while (encoded.toByteArray(Charsets.UTF_8).size > REMINDER_WIRE_BUDGET && snapshot.occurrences.isNotEmpty()) {
                     val kept = snapshot.occurrences.dropLast(1)
                     snapshot = snapshot.copy(occurrences = kept,
                         acknowledgedKeys = snapshot.acknowledgedKeys.intersect(kept.mapTo(hashSetOf()) { it.key }))
@@ -62,6 +75,7 @@ object WearSync {
                 }
                 val request = PutDataMapRequest.create("/sade/reminders").apply {
                     dataMap.putString("snapshot", encoded)
+                    if (colorProfilesAsset != null) dataMap.putAsset("colorProfilesAsset", colorProfilesAsset)
                 }.asPutDataRequest().setUrgent()
                 // One ordered writer prevents an older asynchronous update becoming the last DataItem.
                 Tasks.await(Wearable.getDataClient(app).putDataItem(request), 10, TimeUnit.SECONDS)
@@ -72,10 +86,17 @@ object WearSync {
     private fun encodeReminderSnapshot(snapshot: CompanionReminderSnapshot): String = JSONObject().apply {
         put("version", 2); put("sourceId", snapshot.sourceId); put("revision", snapshot.revision)
         put("updatedAt", snapshot.updatedAt)
-        put("profiles", JSONArray().apply { snapshot.profiles.forEach { put(ReminderProfileJson.encode(it)) } })
+        put("profiles", JSONArray().apply {
+            snapshot.profiles.filter { it.colorArgb == null }.forEach { put(ReminderProfileJson.encode(it)) }
+        })
+        val colorProfiles = snapshot.profiles.filter { it.colorArgb != null }
+        if (colorProfiles.isNotEmpty()) put("colorProfiles", JSONArray().apply {
+            colorProfiles.forEach { put(ReminderProfileJson.encode(it)) }
+        })
         put("occurrences", JSONArray().apply { snapshot.occurrences.forEach { item ->
             put(JSONObject().put("key", item.key).put("title", item.title)
-                .put("startEpochMillis", item.startEpochMillis).put("durationMinutes", item.durationMinutes).put("priority", item.priority.name))
+                .put("startEpochMillis", item.startEpochMillis).put("durationMinutes", item.durationMinutes)
+                .put("priority", item.priority.name).apply { item.colorArgb?.let { put("colorArgb", it) } })
         } })
         put("acknowledgedKeys", JSONArray(snapshot.acknowledgedKeys.sorted()))
     }.toString()

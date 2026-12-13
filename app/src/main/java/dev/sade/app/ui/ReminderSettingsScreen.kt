@@ -2,6 +2,7 @@ package dev.sade.app.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -26,14 +27,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import dev.sade.app.data.EventStore
 import dev.sade.app.reminders.ReminderPreferences
 import dev.sade.app.reminders.ReminderScheduler
+import dev.sade.core.EventColors
 import dev.sade.core.EventPriority
 import dev.sade.core.ReminderKind
 import dev.sade.core.ReminderProfile
@@ -43,28 +46,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.Locale
 import java.util.UUID
 
-private fun priorityLabel(priority: EventPriority) = when (priority) {
-    EventPriority.DEFAULT -> "Varsayılan"
-    EventPriority.RED -> "Kırmızı"
-    EventPriority.ORANGE -> "Turuncu"
-    EventPriority.YELLOW -> "Sarı"
-}
-
-private fun priorityDescription(priority: EventPriority) = when (priority) {
-    EventPriority.DEFAULT -> "Varsayılan öncelikli planların hatırlatmaları."
-    EventPriority.RED -> "Yüksek öncelikli planların hatırlatmaları."
-    EventPriority.ORANGE -> "Orta öncelikli planların hatırlatmaları."
-    EventPriority.YELLOW -> "Düşük öncelikli planların hatırlatmaları."
-}
-
-private fun priorityColor(priority: EventPriority, fallback: Color) = when (priority) {
-    EventPriority.DEFAULT -> fallback
-    EventPriority.RED -> Color(0xFFBD433D)
-    EventPriority.ORANGE -> Color(0xFFB65E1B)
-    EventPriority.YELLOW -> Color(0xFFF0CF62)
-}
+private fun profileLabel(colorArgb: Int?) = colorArgb?.let { String.format(Locale.ROOT, "#%06X", it and 0xFFFFFF) }
+    ?: "Varsayılan"
 
 private fun durationLabel(minutes: Int): String {
     val days = minutes / 1440
@@ -80,31 +66,43 @@ private fun durationLabel(minutes: Int): String {
 private fun beforeLabel(minutes: Int) = if (minutes == 0) "Başlangıçta" else "${durationLabel(minutes)} önce"
 private fun kindLabel(kind: ReminderKind) = if (kind == ReminderKind.ALARM) "Alarm" else "Bildirim"
 
-/** Per-priority rules. Repository writes also reschedule local and companion reminders. */
+/** Repository writes reschedule reminders on the phone and watch. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ReminderSettingsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
-    val repository = remember { ReminderPreferences(context) }
+    val repository = remember(context) { ReminderPreferences(context) }
+    val store = remember(context) { EventStore(context) }
+    val paletteRevision by EventStore.revision.collectAsState()
     val scope = rememberCoroutineScope()
-    var selectedName by rememberSaveable { mutableStateOf(EventPriority.DEFAULT.name) }
-    val selected = runCatching { EventPriority.valueOf(selectedName) }.getOrDefault(EventPriority.DEFAULT)
-    var profiles by remember { mutableStateOf(emptyList<ReminderProfile>()) }
+    var selectedColor by rememberSaveable { mutableStateOf<Int?>(null) }
+    var savedColors by remember { mutableStateOf(emptyList<Int>()) }
+    var loadedProfile by remember { mutableStateOf<ReminderProfile?>(null) }
     var loading by remember { mutableStateOf(true) }
     var saving by remember { mutableStateOf(false) }
     var reload by remember { mutableIntStateOf(0) }
     var error by remember { mutableStateOf<String?>(null) }
-    var ruleEditor by remember { mutableStateOf(false) }
-    var editingRule by remember { mutableStateOf<ReminderRule?>(null) }
-    var urgentEditor by remember { mutableStateOf(false) }
-    var resetConfirmation by remember { mutableStateOf(false) }
-    val busy = loading || saving
-    val profile = profiles.firstOrNull { it.priority == selected }
-    val accent = priorityColor(selected, colors.primary)
+    var ruleEditor by remember(selectedColor) { mutableStateOf(false) }
+    var editingRule by remember(selectedColor) { mutableStateOf<ReminderRule?>(null) }
+    var urgentEditor by remember(selectedColor) { mutableStateOf(false) }
+    var resetConfirmation by remember(selectedColor) { mutableStateOf(false) }
+    val profile = loadedProfile?.takeIf { it.colorArgb == selectedColor }
+    val busy = loading || saving || (profile == null && error == null)
+    val accent = selectedColor?.let { Color(EventColors.readableAccent(it, colors.background.toArgb())) } ?: colors.primary
 
-    LaunchedEffect(repository, reload) {
-        loading = true; error = null
-        try { profiles = withContext(Dispatchers.IO) { repository.profiles() } }
+    LaunchedEffect(repository, selectedColor, paletteRevision, reload) {
+        loading = true
+        error = null
+        val requestedColor = selectedColor
+        try {
+            val palette = withContext(Dispatchers.IO) { store.savedColors() }
+            val color = requestedColor?.takeIf { it in palette }
+            val next = withContext(Dispatchers.IO) { repository.profile(EventPriority.DEFAULT, color) }
+            savedColors = palette
+            selectedColor = color
+            loadedProfile = next.copy(colorArgb = color)
+        }
         catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { error = "Hatırlatma ayarları okunamadı. Yeniden dene." }
         finally { loading = false }
@@ -115,9 +113,9 @@ fun ReminderSettingsScreen(onBack: () -> Unit) {
         saving = true; error = null
         scope.launch {
             try {
-                profiles = withContext(Dispatchers.IO) {
-                    if (reset) repository.reset(next.priority) else repository.save(next)
-                    repository.profiles()
+                loadedProfile = withContext(Dispatchers.IO) {
+                    if (reset) repository.reset(next.priority, next.colorArgb) else repository.save(next)
+                    repository.profile(next.priority, next.colorArgb).copy(colorArgb = next.colorArgb)
                 }
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (failure: Exception) { error = failure.message ?: "Ayar kaydedilemedi. Yeniden dene." }
@@ -135,20 +133,6 @@ fun ReminderSettingsScreen(onBack: () -> Unit) {
             Text("Hatırlatma ayarları", Modifier.weight(1f).padding(start = 7.dp),
                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
         }
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            EventPriority.entries.forEach { priority ->
-                val active = selected == priority
-                Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
-                    .background(if (active) colors.surfaceVariant else Color.Transparent)
-                    .selectable(selected = active, enabled = !busy, role = Role.Tab, onClick = { selectedName = priority.name })
-                    .padding(horizontal = 2.dp, vertical = 11.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.size(9.dp).background(priorityColor(priority, colors.primary), CircleShape))
-                    Text(priorityLabel(priority), Modifier.padding(top = 6.dp), fontSize = 12.sp,
-                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (active) colors.onSurface else colors.onSurfaceVariant)
-                }
-            }
-        }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(bottom = 10.dp), color = accent)
         error?.let { message ->
             Column(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
@@ -158,13 +142,40 @@ fun ReminderSettingsScreen(onBack: () -> Unit) {
         }
         if (profile != null) {
             LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = 15.dp)) {
+                if (savedColors.isNotEmpty()) {
+                    item {
+                        FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            (listOf(null) + savedColors).forEach { color ->
+                                val active = selectedColor == color
+                                val shape = RoundedCornerShape(14.dp)
+                                Row(Modifier.clip(shape)
+                                    .background(if (active) colors.surfaceVariant else Color.Transparent)
+                                    .border(1.dp, if (active) colors.outline else colors.outlineVariant, shape)
+                                    .selectable(selected = active, enabled = !busy, role = Role.Tab, onClick = { selectedColor = color })
+                                    .heightIn(min = 46.dp).padding(horizontal = 12.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    color?.let { ProfileColorSwatch(it, 12.dp) }
+                                    Text(profileLabel(color), style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                                        color = if (active) colors.onSurface else colors.onSurfaceVariant)
+                                }
+                            }
+                        }
+                    }
+                }
                 item {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(12.dp).background(accent, CircleShape))
-                        Text(priorityLabel(selected), Modifier.padding(start = 10.dp),
-                            style = MaterialTheme.typography.headlineSmall)
+                        selectedColor?.let {
+                            ProfileColorSwatch(it, 16.dp)
+                            Spacer(Modifier.width(9.dp))
+                        }
+                        Text(profileLabel(selectedColor), style = MaterialTheme.typography.headlineSmall)
                     }
-                    Text(priorityDescription(selected), Modifier.padding(top = 8.dp, bottom = 15.dp),
+                    val description = if (selectedColor != null) "Bu renkteki planlara uygulanır."
+                        else if (savedColors.isEmpty()) "Plan kaydederken seçtiğin renkler burada görünür."
+                        else "Renk seçilmeyen planlara uygulanır."
+                    Text(description, Modifier.padding(top = 8.dp, bottom = 15.dp),
                         style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                     if (!ReminderScheduler.isEnabled(context)) Text("Farkındalık alarmları şu an kapalı. Bu düzeni açtığında kullanırsın.",
                         Modifier.padding(bottom = 15.dp), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
@@ -214,9 +225,15 @@ fun ReminderSettingsScreen(onBack: () -> Unit) {
         })
     if (resetConfirmation && profile != null) AlertDialog(onDismissRequest = { resetConfirmation = false },
         title = { Text("Varsayılana dönülsün mü?") },
-        text = { Text("${priorityLabel(selected)} düzenindeki özel hatırlatmalar kaldırılır. Diğer renkler değişmez.") },
+        text = { Text("${profileLabel(selectedColor)} düzenindeki özel hatırlatmalar başlangıç ayarına döner.") },
         confirmButton = { TextButton(onClick = { resetConfirmation = false; save(profile, reset = true) }) { Text("Varsayılana dön") } },
         dismissButton = { TextButton(onClick = { resetConfirmation = false }) { Text("Vazgeç") } })
+}
+
+@Composable
+private fun ProfileColorSwatch(colorArgb: Int, size: androidx.compose.ui.unit.Dp) {
+    Box(Modifier.size(size).background(Color(colorArgb), CircleShape)
+        .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape))
 }
 
 @Composable

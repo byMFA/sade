@@ -10,20 +10,59 @@ enum class EventPriority(val rank: Int, val label: String) {
 enum class ReminderKind { NOTIFICATION, ALARM }
 
 data class ReminderRule(val id: String, val kind: ReminderKind, val minutesBefore: Int, val repeatMinutes: Int = 0)
-data class ReminderProfile(val priority: EventPriority, val rules: List<ReminderRule>, val urgentBeforeMinutes: Int = 60)
+data class ReminderProfile(
+    val priority: EventPriority,
+    val rules: List<ReminderRule>,
+    val urgentBeforeMinutes: Int = 60,
+    val colorArgb: Int? = null
+)
 
 object ReminderProfiles {
     const val MAX_RULES = 100
     const val MAX_MINUTES = 525_600
-    fun default(priority: EventPriority): ReminderProfile = ReminderProfile(priority, listOf(
+    const val MAX_COLORS = 10
+
+    fun legacyColor(priority: EventPriority): Int? = when (priority) {
+        EventPriority.DEFAULT -> null
+        EventPriority.RED -> 0xFFBD433D.toInt()
+        EventPriority.ORANGE -> 0xFFB65E1B.toInt()
+        EventPriority.YELLOW -> 0xFFAA7D18.toInt()
+    }
+
+    fun default(priority: EventPriority, colorArgb: Int? = null): ReminderProfile = ReminderProfile(priority, listOf(
         ReminderRule("three-hours", ReminderKind.NOTIFICATION, 180),
         ReminderRule("one-hour", ReminderKind.NOTIFICATION, 60),
         ReminderRule("half-hour", ReminderKind.ALARM, 30),
-    ))
-    fun defaults(): List<ReminderProfile> = EventPriority.entries.map(::default)
-    fun profile(priority: EventPriority, profiles: List<ReminderProfile>): ReminderProfile =
-        normalize(profiles.lastOrNull { it.priority == priority } ?: default(priority))
-    fun normalized(profiles: List<ReminderProfile>): List<ReminderProfile> = EventPriority.entries.map { profile(it, profiles) }
+    ), colorArgb = colorArgb)
+
+    fun defaults(): List<ReminderProfile> = EventPriority.entries.map { default(it) }
+
+    fun profile(priority: EventPriority, profiles: List<ReminderProfile>, colorArgb: Int? = null): ReminderProfile {
+        val color = colorArgb ?: legacyColor(priority)
+        val custom = color?.takeIf { it ushr 24 == 0xFF }?.let { argb ->
+            profiles.lastOrNull { it.colorArgb == argb }
+        }
+        if (custom != null) return normalize(custom)
+        val fallback = if (priority == EventPriority.DEFAULT && colorArgb != null) {
+            EventPriority.entries.firstOrNull { legacyColor(it) == colorArgb } ?: priority
+        } else priority
+        return legacyProfile(fallback, profiles)
+    }
+
+    fun normalized(profiles: List<ReminderProfile>): List<ReminderProfile> {
+        val byColor = linkedMapOf<Int, ReminderProfile>()
+        for (profile in profiles) {
+            val argb = profile.colorArgb ?: continue
+            if (argb ushr 24 == 0xFF && (byColor.size < MAX_COLORS || argb in byColor)) {
+                byColor[argb] = profile
+            }
+        }
+        return EventPriority.entries.map { legacyProfile(it, profiles) } + byColor.values.map(::normalize)
+    }
+
+    private fun legacyProfile(priority: EventPriority, profiles: List<ReminderProfile>): ReminderProfile =
+        normalize(profiles.lastOrNull { it.colorArgb == null && it.priority == priority } ?: default(priority))
+
     fun normalize(profile: ReminderProfile): ReminderProfile {
         val used = hashSetOf<String>()
         val rules = profile.rules.take(MAX_RULES).mapIndexed { index, rule ->
